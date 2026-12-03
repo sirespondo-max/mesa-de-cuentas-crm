@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mesa de cuentas · CRM industrial</title>
+<meta name="description" content="Simulador comercial B2B. Lanza una campaña, cualifica solicitudes y desarrolla una cuenta industrial.">
+<link rel="stylesheet" href="estilo.css"><script defer src="motor.js"></script><script defer src="caso.js"></script><script defer src="app.js"></script></head>
+<body><a class="skip" href="#work">Ir al área de juego</a>
+<header class="top"><div class="brand"><div class="logo" aria-hidden="true"><i></i><i></i><i></i></div><div><strong>Mesa de cuentas</strong><small>SIMULADOR CRM INDUSTRIAL</small></div></div><div class="top-right"><span class="sim">Simulación</span><strong id="day">Día 01</strong><button class="outline" type="button" data-do="help">Guía</button></div></header>
+<div id="layout" class="layout">
+<aside class="nav" aria-label="Navegación CRM" id="nav"></aside>
+<main id="work" tabindex="-1"><div class="lead"><div><div class="eyebrow">MODO CAMPAÑA <span> / </span> EMBALAJE INDUSTRIAL</div><h1>De la campaña a la cuenta</h1><p id="subtitle">Una campaña. Tres filiales. Un historial que importa.</p></div><div class="chapter" id="chapters" aria-label="Progreso de campaña"></div></div>
+<div class="metrics" id="metrics"></div>
+<div class="board"><section class="pane view" id="view" aria-label="Registros CRM"></section><section class="pane history" aria-label="Cronología"><div class="pane-head"><div class="eyebrow">ACTIVIDAD</div><h2>Cronología</h2></div><div class="thread" id="timeline" aria-live="polite"></div></section></div>
+<section class="desk" aria-labelledby="turn-title" id="desk"></section>
+</main></div>
+<footer>Práctica independiente · No afiliada a HubSpot · Datos ficticios <span>Todo lo que hagas se queda en este navegador.</span></footer>
+<dialog id="guide"><div class="dialog-body"><div class="eyebrow">GUÍA DE JUEGO</div><h2>Mesa de cuentas</h2>
+<p>Usa las fichas del panel inferior para elegir un canal, un destinatario y una acción. Revisa la combinación antes de ejecutarla.</p>
+<ul><li><b>Marketing:</b> primero eliges el gancho. Todos los formularios recibidos deben tener respuesta.</li><li><b>CRM:</b> un contacto no es un negocio. Consulta asociaciones, etapas, tareas y notas.</li><li><b>Agenda:</b> el reloj es simulado. Los clientes pueden esperar, decir que no o no contestar.</li><li><b>Mentoría:</b> revisa una decisión o rebobina. El resultado comercial y el aprendizaje se registran por separado.</li></ul>
+<p>Recursos: <a href="https://knowledge.hubspot.com/es/forms/create-and-edit-forms" target="_blank" rel="noopener">Formularios</a> · <a href="https://knowledge.hubspot.com/es/object-settings/set-up-and-customize-pipelines" target="_blank" rel="noopener">Pipelines</a> · <a href="https://knowledge.hubspot.com/es/records/manually-log-activities-on-records" target="_blank" rel="noopener">Actividades</a> · <a href="https://knowledge.hubspot.com/es/records/add-a-parent-or-child-company" target="_blank" rel="noopener">Empresas vinculadas</a>.</p>
+<form method="dialog"><button class="primary">Volver a la partida</button></form></div></dialog>
+<dialog id="restart"><div class="dialog-body"><h2>¿Empezar otra partida?</h2><p>Se borrará el progreso de esta campaña en este navegador.</p><div class="controls"><button type="button" class="primary" data-do="reset">Empezar de nuevo</button><form method="dialog"><button class="outline">Conservar partida</button></form></div></div></dialog>
+</body></html>
