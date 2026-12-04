@@ -95,6 +95,27 @@ function metrics(){
  byId('chapters').innerHTML=C.chapters.map((c,i)=>'<span '+(index===i?'class="current" aria-current="step"':i<index?'class="past"':'')+'>'+esc(c.name)+'</span>').join('');
  byId('day').textContent=day(s.day);
 }
+const assignments={
+ marketing:['Arranca la campaña de captación','Hoy te toca crear una campaña para alimentar nuestro pipeline con nuevos leads de embalaje industrial. Decide qué contenido ofrecer para atraer a empresas con una necesidad real. Cuando lleguen los formularios, responde a todos y valora cuáles pueden convertirse en oportunidades.'],
+ discover:['Convierte una oportunidad en un primer pedido','Ya tenemos conversaciones en marcha. Elige qué oportunidad trabajar, averigua qué necesita Compras y decide cómo demostrar el valor de tu propuesta antes de comprometer precio, volumen o plazos. Tu objetivo es cerrar un primer pedido con condiciones claras.'],
+ dispatch:['Cumple lo pactado en el primer pedido','El pedido está confirmado. Ahora toca coordinar la entrega y comprobar que el cliente recibe lo acordado. Si algo falla, registra la incidencia, decide qué comunicar a Compras y haz seguimiento hasta que la recepción esté confirmada.'],
+ map:['Prepara la expansión al grupo','Ya tenemos experiencia con una planta. Averigua cómo se toman las decisiones en el grupo y qué puedes demostrar con lo aprendido. Decide qué alcance proponer y qué compromiso necesitas del cliente antes de ampliar el acuerdo.']
+};
+let mailKey=null;
+function phaseMail(){
+ const box=byId('phase-mail'), phase=C.chapters.find(c=>c.steps.includes(s.step)), key=phase?.steps[0];
+ if(s.end||!assignments[key]){box.hidden=true;mailKey=null;return false;}
+ if(key===mailKey)return false;
+ const [subject,body]=assignments[key];
+ box.innerHTML='<summary id="mail-subject"><span class="eyebrow">CORREO SIMULADO · '+esc(phase.name)+'</span>'+esc(subject)+'</summary>'+
+ '<p class="sender"><strong>De:</strong> Dirección Comercial · <strong>Para:</strong> Delegado comercial</p>'+
+ '<p class="assignment">'+esc(body)+'</p><a href="#turn-title" data-go="turn">Ir a la mesa de interlocución ↓</a>';
+ box.hidden=false;box.open=true;mailKey=key;return true;
+}
+function focusTurn(newMail){
+ const target=byId(newMail?'mail-subject':'turn-title');
+ target.focus({preventScroll:!newMail});
+}
 function getOptions(){return M.options(s,C);}
 function picks(a){
  return {channels:[...new Set(a.map(x=>x.channel))],targets:[...new Set(a.filter(x=>x.channel===sel.channel).map(x=>x.target))],moves:a.filter(x=>x.channel===sel.channel&&x.target===sel.target)};
@@ -116,7 +137,7 @@ function desk(){
  '<div class="controls">'+(e?'':'<button type="button" class="primary" data-do="play" '+(selected?'':'disabled')+'>Ejecutar acción</button>')+secondary+
  (selected?'<small>'+esc(selected.channel+' · '+selected.target+' · '+selected.move)+'</small>':'')+'</div>'+(shown?hm:'');
 }
-function draw(){nav();metrics();view();timeline();desk();}
+function draw(){nav();metrics();view();timeline();desk();return phaseMail();}
 function choose(kind,id){
  if(kind==='channel'){sel={channel:id};}
  else if(kind==='target'){sel.target=id;delete sel.move;}
@@ -131,10 +152,10 @@ function execute(){
  previous=[...previous,s].slice(-45);const changed=s.step!==next.step;
  s=next;sel={};coach=null;
  if(changed){tab=mapping[s.step]||tab;focus=null;}
- draw();
- byId('turn-title').focus({preventScroll:true});
+ focusTurn(draw());
 }
 document.addEventListener('click',e=>{
+ if(e.target.closest('[data-go="turn"]')){e.preventDefault();byId('turn-title').focus();byId('turn-title').scrollIntoView({block:'start'});return;}
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.pick){choose(b.dataset.pick,b.dataset.value);return;}
  if(b.dataset.tab){
@@ -145,10 +166,10 @@ document.addEventListener('click',e=>{
  switch(b.dataset.do){
  case 'play':execute();break;
  case 'coach':coach=!(coach!==null?coach:!!s.feedback);desk();break;
- case 'undo':if(previous.length){s=previous.pop();tab=mapping[s.step]||'campaign';focus=null;sel={};coach=null;draw();byId('turn-title').focus({preventScroll:true});}break;
+ case 'undo':if(previous.length){s=previous.pop();tab=mapping[s.step]||'campaign';focus=null;sel={};coach=null;focusTurn(draw());}break;
  case 'help':byId('guide').showModal();break;
  case 'restart':byId('restart').showModal();break;
- case 'reset':byId('restart').close();s=M.create(C);previous=[];tab='campaign';focus=null;sel={};coach=null;draw();break;
+ case 'reset':byId('restart').close();s=M.create(C);previous=[];tab='campaign';focus=null;sel={};coach=null;mailKey=null;focusTurn(draw());break;
  }
 });
 draw();
