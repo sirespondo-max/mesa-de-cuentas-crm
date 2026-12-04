@@ -270,18 +270,16 @@ function resolution(s,k){
  if(k==='hide')mentor(s,'La avería no fue lo que más dañó la cuenta','Operaciones se enteró por la falta de material. Una actualización concreta, incluso sin solución definitiva, habría protegido su planificación.','Gestión de expectativas');
  here(s,'receive');
 }
-nodes.receive=node('CRM · Pedidos y tickets','Verifica que se ha cumplido','Consulta las cantidades recibidas. El ticket se cierra al confirmar la solución, no al prometerla.',s=>{
- const o=find(s,'orders','order1'),id=x(s);
- return [wait(),...(o.delivered===o.qty?[action('close-ticket','Llamada',find(s,'contacts',id+'ops').title,'Verificar la recepción y cerrar el ticket',t=>{
+
+const ticketOpen=s=>find(s,'tickets','t1')?.status!==ticketStages[3];
+function confirmDelivery(t){
+ const id=x(t),o=find(t,'orders','order1');
  put(t,'tickets','t1',{status:ticketStages[3],resolution:'40 bobinas recibidas; verificación de Operaciones registrada.'});
  done(t,'delivery');
  note(t,'Pedido verificado','Operaciones confirma 40 bobinas recibidas. Coste extraordinario: '+o.extra+' €. Contribución tras la incidencia: '+(o.qty*(o.price-o.cost)-o.extra)+' €.',[id,'t1','order1']);
  msg(t,find(t,'contacts',id+'ops').title,'Tenemos la recepción cerrada. La próxima revisión de suministro la coordina Compras de Grupo Artea. También están Basauri y '+(id==='d'?'Gasteiz':'Durango')+'.',id,'t1');
- here(t,'map');
- })]:[])];
-});
-nodes.map=node('CRM · Empresas','Descubre la estructura del grupo','Ya conoces el nombre de la matriz. Confirma la relación con las filiales y crea un negocio distinto para el acuerdo marco.',s=>[
- action('map-group','Llamada',lead.g.name,'Confirmar matriz, filiales y quién decide',t=>{
+}
+function openGroup(t){
  addPerson(t,'g');
  for(const id of ['d','v','b']){
   if(!find(t,'companies',id))addPerson(t,id);
@@ -295,15 +293,45 @@ nodes.map=node('CRM · Empresas','Descubre la estructura del grupo','Ya conoces 
  deals(t,'g',{title:'Grupo Artea · Acuerdo marco',amount:null});
  stage(t,'g',0);
  set(t,'group',true);
- msg(t,lead.g.name,(get(t,'anchor')?'Partimos del 5 % que ya nos diste. ':'Queremos un marco para las tres filiales. ')+(get(t,'service')==='hide'?'Nos preocupa que nadie avisara del retraso. ':'Operaciones valora que dejaste resuelta la entrega. ')+'¿Qué puedes comprometer?', 'g','deal-g');
+ if(!ticketOpen(t))msg(t,lead.g.name,(get(t,'anchor')?'Partimos del 5 % que ya nos diste. ':'Queremos un marco para las tres filiales. ')+(get(t,'service')==='hide'?'Nos preocupa que nadie avisara del retraso. ':'Operaciones valora que dejaste resuelta la entrega. ')+'¿Qué puedes comprometer?', 'g','deal-g');
  here(t,'group');
- })
+}
+function earlyPitch(t){
+ const o=find(t,'orders','order1');
+ tx(t,'Correo',lead.g.name,'Propongo ampliar el suministro a las tres plantas sin esperar a la verificación del primer pedido.','g','deal-g','t1');
+ msg(t,lead.g.name,o.delivered<o.qty?'Aún faltan '+(o.qty-o.delivered)+' bobinas. Primero cerrad la entrega. Después, como mucho, hablaremos de un piloto.':'El material figura recibido, pero Operaciones aún no ha validado la solución. Cerrad la incidencia; por ahora solo valoraremos un piloto.','g','deal-g','t1');
+ if(!get(t,'earlyPitch')){
+  note(t,'Compras limita el alcance','La ampliación se planteó con el ticket abierto. Compras pide validar la entrega y limita la siguiente oferta a un piloto.', ['g','deal-g','t1']);
+  set(t,'earlyPitch',true);assess(t,'prioridad',0);
+ }
+ mentor(t,'La incidencia va antes que la ampliación','El grupo no rechaza tu material: pone en duda que puedas cumplir en tres plantas. Recupera la conversación verificando el primer pedido.','Confianza antes de expandir');
+}
+nodes.receive=node('CRM · Pedidos y tickets','Verifica que se ha cumplido','Compras de Grupo Artea está disponible mientras el ticket sigue abierto. Puedes esperar y verificar la recepción, abrir una conversación sin ofertar o proponer ya la ampliación.',s=>{
+ const o=find(s,'orders','order1'),id=x(s);
+ return [wait(),...(o.delivered===o.qty?[action('close-ticket','Llamada',find(s,'contacts',id+'ops').title,'Verificar la recepción y cerrar el ticket',t=>{
+  confirmDelivery(t);here(t,'map');
+ })]:[]),
+ action('early-listen','Llamada',lead.g.name,'Abrir conversación y explicar qué falta por resolver',t=>{
+  set(t,'groupBeforeClose','listen');openGroup(t);
+  tx(t,'Llamada',lead.g.name,'Te informo del estado del primer pedido. ¿Quién validará una ampliación cuando cerremos la incidencia?','g','deal-g','t1');
+  msg(t,lead.g.name,'Gracias por avisar. Podemos hablar del alcance, pero no aprobaré una oferta hasta que Operaciones confirme la entrega.','g','deal-g','t1');
+  assess(t,'prioridad',2);
+ }),
+ action('early-pitch','Correo',lead.g.name,'Proponer ampliar a las tres plantas sin cerrar el ticket',t=>{
+  set(t,'groupBeforeClose','pitch');openGroup(t);earlyPitch(t);
+ })];
+});
+nodes.map=node('CRM · Empresas','Descubre la estructura del grupo','Ya conoces el nombre de la matriz. Confirma la relación con las filiales y crea un negocio distinto para el acuerdo marco.',()=>[
+ action('map-group','Llamada',lead.g.name,'Confirmar matriz, filiales y quién decide',openGroup)
 ]);
 nodes.group=node('CRM · Negocios','Negocia el acuerdo de grupo','El cliente tiene memoria. Revisa las notas, cierres y entregas. Puedes preguntar, defender un piloto escalonado o competir solo por precio.',s=>[
+ ...(ticketOpen(s)?[wait(),...(find(s,'orders','order1').delivered===find(s,'orders','order1').qty?[action('verify-in-group','Llamada',find(s,'contacts',x(s)+'ops').title,'Verificar la recepción y cerrar el ticket pendiente',t=>{
+  confirmDelivery(t);msg(t,lead.g.name,get(t,'earlyPitch')?'Gracias. Con esto cerrado podemos valorar un piloto, pero aún no el acuerdo marco.':'Gracias. Ahora podemos valorar la propuesta de ampliación.','g','deal-g','t1');
+ })]:[])]:[]),
  ...(!get(s,'groupAsk')?[action('group-ask','Llamada',lead.g.name,'Aclarar volumen, calendario y condición de servicio',t=>{
  set(t,'groupAsk',true);stage(t,'g',1,{amount:165000,close:t.day+4});
  note(t,'Criterios del acuerdo marco','165.000 € estimados. Compras aceptará un despliegue escalonado si hay hitos y garantía de disponibilidad; no promete exclusividad.',['g','deal-g']);
- msg(t,lead.g.name,'Con fechas por planta y nivel de servicio por escrito, podemos avanzar; no firmaremos exclusividad ahora.','g');
+ msg(t,lead.g.name,ticketOpen(t)?'Podemos preparar fechas y nivel de servicio. No valoraré una oferta hasta que Operaciones confirme el primer pedido.':'Con fechas por planta y nivel de servicio por escrito, podemos avanzar; no firmaremos exclusividad ahora.','g');
  })]:[]),
  action('group-proof','Visita',lead.g.name,'Defender piloto y despliegue por planta',t=>groupOffer(t,'proof')),
  action('group-volume','Correo',lead.g.name,'Condicionar precio a volumen, calendario y servicio',t=>groupOffer(t,'volume')),
@@ -312,6 +340,7 @@ nodes.group=node('CRM · Negocios','Negocia el acuerdo de grupo','El cliente tie
  action('group-withdraw','Llamada',lead.g.name,'Aplazar y dejar tarea de renovación sin regalar margen',t=>groupOffer(t,'withdraw'))
 ]);
 function groupOffer(s,k){
+ if(ticketOpen(s)&&k!=='withdraw'){earlyPitch(s);return;}
  set(s,'groupOffer',k);
  const bad=get(s,'service')==='hide', asked=get(s,'groupAsk'), verified=get(s,'proofQuality')==='verificada';
  if(k==='cut'||k==='withdraw'||(!asked&&bad)||(k==='proof'&&!verified)){
@@ -324,7 +353,7 @@ function groupOffer(s,k){
  }
  stage(s,'g',2);
  const mode=k==='proof'?'validación y despliegue escalonado':k==='volume'?'precio ligado a volumen y calendario':'promoción limitada al arranque y revisión al primer mes';
- set(s,'groupMode',mode);set(s,'groupScope',bad||!asked?'piloto':'marco');
+ set(s,'groupMode',mode);set(s,'groupScope',bad||!asked||get(s,'earlyPitch')?'piloto':'marco');
  tx(s,'Reunión',lead.g.name,'Presentación acordada: '+mode+'.','g','deal-g');
  here(s,'groupPresentation');
 }
@@ -404,4 +433,5 @@ return {rebateTerms,start:'marketing',nodes,events,stages,ticketStages,lead,titl
  {name:'Expansión',steps:['map','group','groupPresentation','groupContract','awaitGroup','groupClose']}
  ]};
 });
+
 

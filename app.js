@@ -99,7 +99,7 @@ const assignments={
  marketing:['Arranca la campaña de captación','Hoy te toca crear una campaña para alimentar nuestro pipeline con nuevos leads de embalaje industrial. Decide qué contenido ofrecer para atraer a empresas con una necesidad real. Cuando lleguen los formularios, responde a todos y valora cuáles pueden convertirse en oportunidades.'],
  discover:['Convierte una oportunidad en un primer pedido','Ya tenemos conversaciones en marcha. Elige qué oportunidad trabajar, averigua qué necesita Compras y decide cómo demostrar el valor de tu propuesta antes de comprometer precio, volumen o plazos. Tu objetivo es cerrar un primer pedido con condiciones claras.'],
  dispatch:['Cumple lo pactado en el primer pedido','El pedido está confirmado. Ahora toca coordinar la entrega y comprobar que el cliente recibe lo acordado. Si algo falla, registra la incidencia, decide qué comunicar a Compras y haz seguimiento hasta que la recepción esté confirmada.'],
- map:['Prepara la expansión al grupo','Ya tenemos experiencia con una planta. Averigua cómo se toman las decisiones en el grupo y qué puedes demostrar con lo aprendido. Decide qué alcance proponer y qué compromiso necesitas del cliente antes de ampliar el acuerdo.']
+ map:['Prepara la expansión al grupo','Ya tenemos experiencia con una planta. Si el primer pedido sigue pendiente, puedes hablar con el grupo y volver a verificar la recepción desde esta fase. Averigua cómo se toman las decisiones en el grupo y qué puedes demostrar con lo aprendido. Decide qué alcance proponer y qué compromiso necesitas del cliente antes de ampliar el acuerdo.']
 };
 let mailKey=null;
 function phaseMail(){
@@ -128,8 +128,15 @@ function lesson(i){
   const own=choice==='tiers'?'Pactaste un abono condicionado a las compras reales. El lote inicial se factura a '+cents(base)+' por bobina; todavía no corresponde liquidar ningún abono.':choice==='direct'?'Diste el 5 % desde la primera bobina. En el lote de 40, cedes 200 € de contribución antes de incidencias, incluso si nunca se alcanza el volumen previsto.':choice==='review'?'Dejaste el volumen anual abierto. Conservas el precio ya acordado y ganas una ocasión de revisar la propuesta con datos reales.':'En esta ruta no negociaste el rappel de Durango. Puedes comparar el ejemplo con el precio de tu lote.';
   return ['Un 5 % de mejora en coste por palé no equivale a un 5 % de descuento en tarifa. Consumo, daños y entregas también afectan al coste.', 'El descuento directo baja la factura desde la primera unidad. El rappel es un abono posterior que depende de compras efectivas. En este acuerdo el porcentaje alcanzado se aplica al volumen elegible del año; no solo a las unidades que superan el umbral.', 'Ejemplo con una base de '+cents(base)+': a 499 bobinas no hay abono; a 500 el neto queda en '+cents(lower.unit)+' por bobina. Con 800, se aplica primero el 2 % y luego el 3 % sobre el neto: 1 − (0,98 × 0,97) = 4,94 %, no 5 %. Quedan '+cents(sample.unit)+' por bobina y un abono de '+cents(sample.credit)+'.',own,'El pronto pago remunera pagar antes; no es un descuento por volumen. Deja por escrito la base, los umbrales, las devoluciones y la fecha de liquidación.'];
  }
- if(i===2)return ['Un ticket abierto exige distinguir qué se ha prometido, qué ha salido de almacén y qué ha recibido el cliente. No cierres el ticket antes de confirmar la solución.', 'El transporte urgente y las entregas partidas tienen coste. Compara la contribución final del pedido y la confianza que conservas, no solo el importe vendido.'];
- return ['Ampliar una cuenta tiene sentido cuando el cliente ya obtiene valor. Usa resultados comparables, comprueba los riesgos de servicio y confirma quién puede decidir por cada planta.', 'Cierra por alcance real: un piloto no es un acuerdo marco. No extiendas automáticamente un precio o rappel de una planta a todo el grupo.'];
+ if(i===2){
+ const route=s.facts.groupBeforeClose;
+ return [
+ 'Un ticket abierto exige distinguir qué se ha prometido, qué ha salido de almacén y qué ha recibido el cliente. No cierres el ticket antes de confirmar la solución.',
+ route==='pitch'?'Proponer más suministro con la entrega pendiente hizo que Compras limitara la negociación a un piloto. Un descuento no resuelve esa duda.':route==='listen'?'Abriste la conversación con transparencia sin pedir un compromiso. Puedes preparar la ampliación, pero todavía tienes que confirmar la entrega antes de presentar la oferta.':'Cerraste el ticket después de confirmar la recepción. Has separado el compromiso de entregar de la oportunidad de vender más.',
+ 'El transporte urgente y las entregas partidas tienen coste. Valora la contribución final del pedido y la confianza que conservas, no solo el importe vendido.'
+ ];
+ }
+ return ['Ampliar una cuenta tiene sentido cuando el cliente ya obtiene valor. Usa resultados comparables, comprueba los riesgos de servicio y confirma quién puede decidir por cada planta.', s.facts.earlyPitch?'Compras conservó la duda que dejó la oferta prematura. Incluso después de resolver el ticket, solo abrió la puerta a un piloto: es el momento de demostrar fiabilidad, no de bajar más el precio.':'Cierra por alcance real: un piloto no es un acuerdo marco. No extiendas automáticamente un precio o rappel de una planta a todo el grupo.'];
 }
 let afterTheory=null;
 function showTheory(i,after=null){
@@ -149,7 +156,7 @@ function row(title,kind,values){
  return '<div class="chip-set"><b>'+title+'</b><div class="chip-list" role="group" aria-label="'+title+'">'+values.map(x=>'<button type="button" class="option" data-pick="'+kind+'" data-value="'+esc(x.id)+'" aria-pressed="'+(sel[kind]===x.id)+'">'+esc(x.label)+'</button>').join('')+'</div></div>';
 }
 const labels=a=>a.map(v=>({id:v,label:v}));
-const markNames={marketing:'Captación',negociacion:'Negociación',precipitado:'Concesión precipitada',seguimiento:'Seguimiento',evidencia:'Validación',servicio:'Posventa',expansion:'Expansión',rappel:'Rappel'};
+const markNames={marketing:'Captación',negociacion:'Negociación',precipitado:'Concesión precipitada',seguimiento:'Seguimiento',evidencia:'Validación',servicio:'Posventa',expansion:'Expansión',rappel:'Rappel',prioridad:'Prioridad de servicio'};
 function desk(){
  const n=C.nodes[s.step],a=getOptions(), c=picks(a), selected=c.moves.find(x=>x.id===sel.move);
  const f=s.feedback, shown=coach!==null?coach:!!f, hm='<div class="coach" aria-live="polite"><strong>'+esc(f?.title||'Antes de decidir')+'</strong><p>'+esc(f?.body||hints[s.step]||'Comprueba el historial y los compromisos antes de ejecutar la siguiente acción.')+'</p>'+(f?.concept?'<small>'+esc(f.concept)+'</small>':'')+'</div>';
@@ -203,3 +210,4 @@ document.addEventListener('click',e=>{
 });
 draw();
 })();
+
