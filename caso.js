@@ -167,31 +167,73 @@ nodes.pilot=node('CRM · Negocios','Consigue el visto bueno','Puedes ejecutar un
  const base=id==='d'?0.95:0.79, net=id==='d'?0.89:0.78;
  note(t,'Resultado del piloto',new Intl.NumberFormat('es-ES').format(net)+' €/palé en prueba frente a '+new Intl.NumberFormat('es-ES').format(base)+' €/palé de referencia. Daños y ritmo sin empeorar en la muestra.'+(diagnostic?' Referencia y criterio confirmados.':' Comparativa parcial: faltaba validar datos de partida.'),[id,'deal-'+id]);
  msg(t,ops.title,'La línea funciona con vuestro material. Compras puede avanzar con un lote inicial.',id);
- stage(t,id,3);assess(t,'evidencia',diagnostic?2:1);here(t,'contract');
+ stage(t,id,3);assess(t,'evidencia',diagnostic?2:1);here(t,id==='d'?'rebate':'contract');
  },true),
  action('testlot','Llamada',ops.title,'Validar formato y pactar lote inicial limitado',t=>{
   note(t,'Validación limitada','Operaciones acepta un lote de 40 bobinas, sin certificar todavía el ahorro por palé.',[id,'deal-'+id]);
-  stage(t,id,3);assess(t,'evidencia',1);here(t,'contract');
+  stage(t,id,3);assess(t,'evidencia',1);here(t,id==='d'?'rebate':'contract');
  }),
  action('rush','Correo',l.name,'Prometer la fecha sin consultar disponibilidad',t=>{
   set(t,'rush',true);assess(t,'evidencia',0);stage(t,id,3);
   mentor(t,'La disponibilidad también se negocia','Una fecha por escrito sin verificar stock suma compromiso, no capacidad.','Promesas verificables');
-  here(t,'contract');
+  here(t,id==='d'?'rebate':'contract');
  })
  ];
 });
+
+const rebateTerms=(qty,base=100)=>{
+ const rate=qty>=800?1-.98*.97:qty>=500?.02:0;
+ const round=v=>Math.round((v+Number.EPSILON)*100)/100;
+ const credit=round(qty*base*rate);
+ return {unit:round(base*(1-rate)),credit,net:round(qty*base-credit)};
+};
+const euros=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(n);
+function volumeDecision(s,mode){
+ const id='d',l=lead.d,links=[id,'deal-'+id],asked=!!get(s,'rebateAsked');
+ if(mode==='direct'&&!get(s,'anchor'))set(s,'anchor',5);
+ const base=get(s,'anchor')?95:100;
+ set(s,'rebateChoice',mode);set(s,'rebateBase',base);
+ if(mode==='tiers'){
+   const terms='Tarifa inicial de '+euros(base)+'/bobina. Abono al cierre del año sobre todas las bobinas de film facturadas y no devueltas por Durango: 2 % desde 500; desde 800, otro 3 % sobre ese neto. Sin mínimo comprometido; el lote cuenta cuando se factura.';
+   tx(s,'Correo',l.name,terms,...links);
+   msg(s,l.name,'Acepto dejar la escala por escrito. Mi previsión no es un pedido en firme.',...links);
+   note(s,'Rappel anual pactado · Durango',terms+' Abono pendiente. No aplica automáticamente a otras plantas.',links);
+   task(s,'durango-rebate','Conciliar volumen y liquidar el rappel anual de Durango',Math.max(365,s.day+1),...links);
+   assess(s,'rappel',asked?2:1);
+ }else if(mode==='direct'){
+   tx(s,'Correo',l.name,'Confirmo '+euros(base)+' por bobina desde el primer pedido, sin mínimo anual ni abono posterior.',...links);
+   msg(s,l.name,'De acuerdo. Usaremos ese precio como referencia en futuras negociaciones.',...links);
+   note(s,'Descuento directo · Durango','La tarifa queda en '+euros(base)+'/bobina sin volumen a cambio. El primer lote pierde 200 € de contribución antes de incidencias frente a 100 €/bobina.',links);
+   assess(s,'rappel',1);
+ }else{
+   tx(s,'Correo',l.name,'Mantengo '+euros(base)+'/bobina para el lote. Revisemos el acuerdo anual cuando tengamos compras reales.',...links);
+   task(s,'durango-volume','Revisar el consumo real tras el lote inicial',s.day+30,...links);
+   assess(s,'rappel',2);
+ }
+ here(s,'contract');
+}
+nodes.rebate=node('CRM · Negocios','Negocia el rappel de Durango','Marta: «Prevemos unas 800 bobinas de film al año. ¿Me mejoras el precio desde el primer lote?» La tarifa de lista es 100 €/bobina y el coste directo, 75 €. Decide qué ofreces y qué compras contarían para el acuerdo.',s=>[
+ ...(!get(s,'rebateAsked')?[action('rebate-ask','Llamada',lead.d.name,'Aclarar volumen, compras computables y fecha de liquidación',t=>{
+  set(t,'rebateAsked',true);
+  msg(t,lead.d.name,'El año pasado compramos 540 bobinas. Las 800 son una previsión, no un compromiso. Contemos solo el film facturado a Durango, descontando devoluciones; revisamos al cierre del año.', 'd','deal-d');
+  note(t,'Volumen anual · Durango','540 bobinas el año anterior; previsión de 800, no garantizada. Solo film facturado a Durango y no devuelto.', ['d','deal-d']);
+ })]:[]),
+ action('rebate-direct','Correo',lead.d.name,'Dar el 5 % desde el primer lote, sin mínimo',t=>volumeDecision(t,'direct')),
+ action('rebate-tiers','Correo',lead.d.name,'Pactar 2 % desde 500 y otro 3 % desde 800, al cierre del año',t=>volumeDecision(t,'tiers')),
+ action('rebate-review','Correo',lead.d.name,'Respetar el precio del lote y revisar tras ver compras reales',t=>volumeDecision(t,'review'))
+]);
 nodes.contract=node('CRM · Negocios','Formaliza el primer pedido','Se decide el lote inicial, no todavía el contrato anual del grupo. Registra el alcance real y no confundas previsión con venta.',s=>{
  const id=x(s),l=p(s);
  return [action('send-contract','Correo',l.name,'Enviar propuesta para 40 bobinas',t=>{
  stage(t,id,4,{close:t.day+1});
- tx(t,'Correo',l.name,'Lote de 40 bobinas. Fecha solicitada: día '+(t.day+3)+'. El alcance no compromete compras anuales.',id,'deal-'+id);
+ tx(t,'Correo',l.name,'Lote de 40 bobinas a '+euros(get(t,'anchor')?95:100)+' por unidad. Fecha solicitada: día '+(t.day+3)+'. No se compromete volumen anual.'+(get(t,'rebateChoice')==='tiers'?' El posible abono se liquida aparte.':''),id,'deal-'+id);
  later(t,1,'contractAnswer',{id});here(t,'awaitContract');
  })];
 });
 nodes.awaitContract=node('CRM · Negocios','Espera la aceptación','La propuesta está enviada. Avanza el calendario para ver si el cliente acepta, rechaza o pide un cambio.',()=>[wait()]);
 nodes.won=node('CRM · Negocios','Registra el cierre','Ya tienes la aceptación del pedido. Registra el cierre y deja el suministro visible en Pedidos.',s=>[
  crm('win',p(s).company,'Mover a Cierre ganado y registrar pedido',t=>{
- const id=x(t),unit=get(t,'offer')==='freecut'?95:100;
+ const id=x(t),unit=get(t,'anchor')?95:100;
  stage(t,id,5,{amount:40*unit,close:t.day});
  put(t,'orders','order1',{title:'Pedido 01 · 40 bobinas',company:id,deal:'deal-'+id,qty:40,delivered:0,due:t.day+2,status:'Confirmado',price:unit,units:'bobinas',cost:75});
  later(t,1,'incident',{id});here(t,'dispatch');
@@ -337,7 +379,7 @@ const events={
   if(id==='e')task(s,'later-e','Retomar Mecanizados Lea en seis meses',s.day+180,'e');
  },
  hold(s,{id}){set(s,'waiting',true);log(s,'Agenda','Sin respuesta de Compras','Ha pasado un día sin respuesta. El cliente no ha aceptado ni rechazado.',[id,'deal-'+id]);},
- contractAnswer(s,{id}){msg(s,lead[id].name,'Acepto el lote de 40 bobinas. Revisaremos el contrato anual aparte.',id,'deal-'+id);here(s,'won');},
+ contractAnswer(s,{id}){msg(s,lead[id].name,'Acepto el lote de 40 bobinas. El lote no compromete compras anuales.',id,'deal-'+id);here(s,'won');},
  incident(s,{id}){
  put(s,'orders','order1',{status:'Incidencia'});
  log(s,'Incidencia','Rotura de stock y retraso','Almacén solo tiene 24 de las 40 bobinas. Transporte no llegará a la primera ventana.',['order1',id]);
@@ -355,10 +397,11 @@ const events={
  here(s,'groupClose');
  }
 };
-return {start:'marketing',nodes,events,stages,ticketStages,lead,title:'Grupo Artea',chapters:[
+return {rebateTerms,start:'marketing',nodes,events,stages,ticketStages,lead,title:'Grupo Artea',chapters:[
  {name:'Captación',steps:['marketing','inbox','qualify']},
- {name:'Primera venta',steps:['discover','follow','pilot','contract','awaitContract','won']},
+ {name:'Primera venta',steps:['discover','follow','pilot','rebate','contract','awaitContract','won']},
  {name:'Posventa',steps:['dispatch','ticket','resolve','receive']},
  {name:'Expansión',steps:['map','group','groupPresentation','groupContract','awaitGroup','groupClose']}
  ]};
 });
+

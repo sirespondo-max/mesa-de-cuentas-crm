@@ -10,7 +10,9 @@ const many=(s,...ids)=>ids.reduce(step,s);
 const replies=['reply-d-qualify','reply-v-qualify','reply-e-qualify','reply-f-qualify'];
 const toDiscover=()=>many(initial(),'audit',...replies,'wait','open-d');
 function core(s,offer,service){
- return many(s,offer,'wait','buyer','trial','send-contract','wait','win','wait','ticket',service);
+ s=many(s,offer,'wait','buyer','trial');
+ if(s.step==='rebate')s=step(s,'rebate-review');
+ return many(s,'send-contract','wait','win','wait','ticket',service);
 }
 function service(s){
  while(s.records.orders.order1.delivered<40)s=step(s,'wait');
@@ -71,3 +73,12 @@ assert.ok(lost.records.deals['deal-g'].reason);
 assert.ok(lost.records.tasks['group-renew'].due>lost.day);
 assert.deepEqual(JSON.parse(JSON.stringify(full)),full);
 console.log('OK: saturación, cuatro respuestas obligatorias, negativas, silencio, ruta alternativa, registro de entrega y ticket, asociación del grupo, pérdida, cierre y suspenso independiente.');
+
+const volume=many(toDiscover(),'criterion','volumes','pilot','ops','trial','rebate-ask','rebate-tiers');
+assert.ok(volume.records.tasks['durango-rebate']);
+assert.equal(volume.marks.rappel,2);
+assert.equal(C.rebateTerms(499).credit,0);
+assert.equal(C.rebateTerms(500).credit,1000);
+assert.deepEqual(C.rebateTerms(800),{unit:95.06,credit:3952,net:76048});
+assert.equal(many(volume,'send-contract','wait','win').records.orders.order1.price,100);
+console.log('OK: rappel por volumen efectivo y descuento en cascada.');

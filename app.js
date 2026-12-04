@@ -4,7 +4,7 @@ const M=window.Mesa,C=window.Caso,byId=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(v);
 const tabNames={campaign:'Campañas',forms:'Formularios',contacts:'Contactos',companies:'Empresas',deals:'Negocios',tickets:'Tickets',orders:'Pedidos',tasks:'Tareas',notes:'Notas'};
-const mapping={marketing:'campaign',inbox:'forms',qualify:'contacts',discover:'deals',follow:'tasks',pilot:'notes',contract:'deals',awaitContract:'deals',won:'deals',dispatch:'orders',ticket:'tickets',resolve:'tickets',receive:'orders',map:'companies',group:'deals',groupPresentation:'deals',groupContract:'deals',awaitGroup:'deals',groupClose:'deals'};
+const mapping={marketing:'campaign',inbox:'forms',qualify:'contacts',discover:'deals',follow:'tasks',pilot:'notes',rebate:'deals',contract:'deals',awaitContract:'deals',won:'deals',dispatch:'orders',ticket:'tickets',resolve:'tickets',receive:'orders',map:'companies',group:'deals',groupPresentation:'deals',groupContract:'deals',awaitGroup:'deals',groupClose:'deals'};
 const hints={
  marketing:'El gancho tiene que interesar a quien gestiona consumos industriales. Piensa qué pregunta te permitirá separar curiosidad de un proyecto real.',
  inbox:'Responde a las cuatro solicitudes. Una buena pregunta puede separar una petición de tarifa de una decisión con fecha.',
@@ -116,6 +116,30 @@ function focusTurn(newMail){
  const target=byId(newMail?'mail-subject':'turn-title');
  target.focus({preventScroll:!newMail});
 }
+
+const chapterIndex=state=>C.chapters.findIndex(c=>c.steps.includes(state.step));
+const lessonNames=['Captación: interés no es intención','Primera venta: precio, coste y volumen','Posventa: vender no es entregar','Expansión: crece a partir de resultados'];
+const cents=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(n);
+function lesson(i){
+ if(i===0)return ['Un formulario señala interés, no una oportunidad. Responder a todos no significa invertir el mismo tiempo en todos: prioriza necesidad, encaje y momento de compra.',s.records.forms.flood?'Tu gancho desbordó el equipo: cuando regalas el producto, mucha gente responde por el regalo, no porque quiera comprar.':'Un buen gancho atrae a quien tiene un problema concreto. La cualificación decide qué conversación pasa al pipeline.'];
+ if(i===1){
+  const choice=s.facts.rebateChoice,base=s.facts.rebateBase||100;
+  const sample=C.rebateTerms(800,base),lower=C.rebateTerms(500,base);
+  const own=choice==='tiers'?'Pactaste un abono condicionado a las compras reales. El lote inicial se factura a '+cents(base)+' por bobina; todavía no corresponde liquidar ningún abono.':choice==='direct'?'Diste el 5 % desde la primera bobina. En el lote de 40, cedes 200 € de contribución antes de incidencias, incluso si nunca se alcanza el volumen previsto.':choice==='review'?'Dejaste el volumen anual abierto. Conservas el precio ya acordado y ganas una ocasión de revisar la propuesta con datos reales.':'En esta ruta no negociaste el rappel de Durango. Puedes comparar el ejemplo con el precio de tu lote.';
+  return ['Un 5 % de mejora en coste por palé no equivale a un 5 % de descuento en tarifa. Consumo, daños y entregas también afectan al coste.', 'El descuento directo baja la factura desde la primera unidad. El rappel es un abono posterior que depende de compras efectivas. En este acuerdo el porcentaje alcanzado se aplica al volumen elegible del año; no solo a las unidades que superan el umbral.', 'Ejemplo con una base de '+cents(base)+': a 499 bobinas no hay abono; a 500 el neto queda en '+cents(lower.unit)+' por bobina. Con 800, se aplica primero el 2 % y luego el 3 % sobre el neto: 1 − (0,98 × 0,97) = 4,94 %, no 5 %. Quedan '+cents(sample.unit)+' por bobina y un abono de '+cents(sample.credit)+'.',own,'El pronto pago remunera pagar antes; no es un descuento por volumen. Deja por escrito la base, los umbrales, las devoluciones y la fecha de liquidación.'];
+ }
+ if(i===2)return ['Un ticket abierto exige distinguir qué se ha prometido, qué ha salido de almacén y qué ha recibido el cliente. No cierres el ticket antes de confirmar la solución.', 'El transporte urgente y las entregas partidas tienen coste. Compara la contribución final del pedido y la confianza que conservas, no solo el importe vendido.'];
+ return ['Ampliar una cuenta tiene sentido cuando el cliente ya obtiene valor. Usa resultados comparables, comprueba los riesgos de servicio y confirma quién puede decidir por cada planta.', 'Cierra por alcance real: un piloto no es un acuerdo marco. No extiendas automáticamente un precio o rappel de una planta a todo el grupo.'];
+}
+let afterTheory=null;
+function showTheory(i,after=null){
+ const box=byId('theory');afterTheory=after;
+ byId('theory-title').textContent=lessonNames[i];
+ byId('theory-body').innerHTML=lesson(i).map(p=>'<p>'+esc(p)+'</p>').join('');
+ box.showModal();byId('theory-title').focus();
+}
+byId('theory').addEventListener('close',()=>{if(afterTheory!==null){focusTurn(afterTheory);afterTheory=null;}});
+
 function getOptions(){return M.options(s,C);}
 function picks(a){
  return {channels:[...new Set(a.map(x=>x.channel))],targets:[...new Set(a.filter(x=>x.channel===sel.channel).map(x=>x.target))],moves:a.filter(x=>x.channel===sel.channel&&x.target===sel.target)};
@@ -125,11 +149,13 @@ function row(title,kind,values){
  return '<div class="chip-set"><b>'+title+'</b><div class="chip-list" role="group" aria-label="'+title+'">'+values.map(x=>'<button type="button" class="option" data-pick="'+kind+'" data-value="'+esc(x.id)+'" aria-pressed="'+(sel[kind]===x.id)+'">'+esc(x.label)+'</button>').join('')+'</div></div>';
 }
 const labels=a=>a.map(v=>({id:v,label:v}));
-const markNames={marketing:'Captación',negociacion:'Negociación',precipitado:'Concesión precipitada',seguimiento:'Seguimiento',evidencia:'Validación',servicio:'Posventa',expansion:'Expansión'};
+const markNames={marketing:'Captación',negociacion:'Negociación',precipitado:'Concesión precipitada',seguimiento:'Seguimiento',evidencia:'Validación',servicio:'Posventa',expansion:'Expansión',rappel:'Rappel'};
 function desk(){
  const n=C.nodes[s.step],a=getOptions(), c=picks(a), selected=c.moves.find(x=>x.id===sel.move);
  const f=s.feedback, shown=coach!==null?coach:!!f, hm='<div class="coach" aria-live="polite"><strong>'+esc(f?.title||'Antes de decidir')+'</strong><p>'+esc(f?.body||hints[s.step]||'Comprueba el historial y los compromisos antes de ejecutar la siguiente acción.')+'</p>'+(f?.concept?'<small>'+esc(f.concept)+'</small>':'')+'</div>';
- const secondary='<button type="button" class="outline" data-do="coach">'+(shown?'Ocultar mentoría':'Mentoría')+'</button>'+(previous.length?'<button type="button" class="outline" data-do="undo">Rebobinar un turno</button>':'')+'<button type="button" class="outline" data-do="restart">Reiniciar</button>';
+ const available=chapterIndex(s)+(s.end?1:0);
+ const review=lessonNames.slice(0,available).map((_,i)=>'<button type="button" class="outline" data-do="theory" data-lesson="'+i+'">Repaso: '+esc(C.chapters[i].name)+'</button>').join('');
+ const secondary='<button type="button" class="outline" data-do="coach">'+(shown?'Ocultar mentoría':'Mentoría')+'</button>'+(previous.length?'<button type="button" class="outline" data-do="undo">Rebobinar un turno</button>':'')+'<button type="button" class="outline" data-do="restart">Reiniciar</button>'+review;
  const e=s.end;
  byId('desk').innerHTML='<div class="desk-head"><div><div class="eyebrow">'+(e?'FIN DE LA PARTIDA':'MESA DE INTERLOCUCIÓN')+'</div><h2 id="turn-title" tabindex="-1">'+esc(e?.title||n.title)+'</h2></div><span class="tag">'+esc(n.tag)+'</span></div><p>'+esc(e?.body||n.brief)+'</p>'+
  (e?'<div class="result">'+pill(e.result==='suspenso'?'Evaluación: suspenso':e.result==='aprobado'?'Evaluación: aprobado':'Evaluación: resultado parcial',e.result==='suspenso'?'fail':'good')+Object.entries(s.marks).map(([k,v])=>pill(markNames[k]+': '+(k==='precipitado'?'Suspenso':['Revisar','Parcial','Bien'][v]),v===0?'fail':v===2?'good':'warn')).join('')+'</div>':
@@ -150,9 +176,11 @@ function execute(){
  if(!action)return;
  const next=M.play(s,C,action.id);if(!next)return;
  previous=[...previous,s].slice(-45);const changed=s.step!==next.step;
+ const before=chapterIndex(s);
  s=next;sel={};coach=null;
  if(changed){tab=mapping[s.step]||tab;focus=null;}
- focusTurn(draw());
+ const newMail=draw();
+ if(before>=0&&(s.end||chapterIndex(s)>before))showTheory(before,newMail);else focusTurn(newMail);
 }
 document.addEventListener('click',e=>{
  if(e.target.closest('[data-go="turn"]')){e.preventDefault();byId('turn-title').focus();byId('turn-title').scrollIntoView({block:'start'});return;}
@@ -167,6 +195,7 @@ document.addEventListener('click',e=>{
  case 'play':execute();break;
  case 'coach':coach=!(coach!==null?coach:!!s.feedback);desk();break;
  case 'undo':if(previous.length){s=previous.pop();tab=mapping[s.step]||'campaign';focus=null;sel={};coach=null;focusTurn(draw());}break;
+ case 'theory':showTheory(Number(b.dataset.lesson));break;
  case 'help':byId('guide').showModal();break;
  case 'restart':byId('restart').showModal();break;
  case 'reset':byId('restart').close();s=M.create(C);previous=[];tab='campaign';focus=null;sel={};coach=null;mailKey=null;focusTurn(draw());break;

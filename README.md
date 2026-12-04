@@ -1,6 +1,6 @@
 # Mesa de cuentas · CRM industrial
 
-Simulador de una sola cuenta industrial: promoción, formularios, cualificación, primera venta, tickets y expansión. Datos ficticios; no es un producto de HubSpot ni está conectado a servicios o buzones. El progreso se guarda localmente en el navegador; reiniciar lo borra.
+Simulador de una sola cuenta industrial: promoción, formularios, cualificación, primera venta, tickets y expansión. Datos ficticios; no es un producto de HubSpot ni está conectado a servicios o buzones. La partida vive solo en la pestaña: al recargar o cerrar, el progreso se pierde. Cada fase termina con un repaso; la ruta de Durango incluye una negociación de rappel por compras efectivas.
 
 ## Abrir y publicar
 
