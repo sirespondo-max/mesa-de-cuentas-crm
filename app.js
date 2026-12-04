@@ -170,7 +170,11 @@ function desk(){
  '<div class="controls">'+(e?'':'<button type="button" class="primary" data-do="play" '+(selected?'':'disabled')+'>Ejecutar acción</button>')+secondary+
  (selected?'<small>'+esc(selected.channel+' · '+selected.target+' · '+selected.move)+'</small>':'')+'</div>'+(shown?hm:'');
 }
-function draw(){nav();metrics();view();timeline();desk();return phaseMail();}
+function intro(){
+ const box=byId('game-intro'),atStart=s.turn===0,slot=byId(atStart?'intro-start':'intro-end');
+ if(box&&slot&&box.parentElement!==slot){slot.append(box);box.open=atStart;}
+}
+function draw(){nav();metrics();view();timeline();desk();intro();return phaseMail();}
 function choose(kind,id){
  if(kind==='channel'){sel={channel:id};}
  else if(kind==='target'){sel.target=id;delete sel.move;}
