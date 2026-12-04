@@ -107,7 +107,7 @@ function phaseMail(){
  if(s.end||!assignments[key]){box.hidden=true;mailKey=null;return false;}
  if(key===mailKey)return false;
  const [subject,body]=assignments[key];
- box.innerHTML='<summary id="mail-subject"><span class="eyebrow">CORREO SIMULADO · '+esc(phase.name)+'</span>'+esc(subject)+'</summary>'+
+ box.innerHTML='<summary id="mail-subject"><span class="eyebrow">CORREO SIMULADO · '+esc(phase.name)+'</span> '+esc(subject)+'</summary>'+
  '<p class="sender"><strong>De:</strong> Dirección Comercial · <strong>Para:</strong> Delegado comercial</p>'+
  '<p class="assignment">'+esc(body)+'</p><a href="#turn-title" data-go="turn">Ir a la mesa de interlocución ↓</a>';
  box.hidden=false;box.open=true;mailKey=key;return true;
