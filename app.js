@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-const M=window.Mesa,C=window.Caso,key='mesa-cuentas-industrial-v1',byId=id=>document.getElementById(id);
+const M=window.Mesa,C=window.Caso,byId=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=v=>Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(v);
 const tabNames={campaign:'Campañas',forms:'Formularios',contacts:'Contactos',companies:'Empresas',deals:'Negocios',tickets:'Tickets',orders:'Pedidos',tasks:'Tareas',notes:'Notas'};
@@ -19,12 +19,9 @@ const hints={
  map:'Distingue quién decide por planta de quién negocia para el grupo. Confirma la asociación antes de registrarla.',
  group:'Usa lo que ya consta: experiencia de entrega, margen y notas del piloto. A cambio de cada mejora, pide un compromiso verificable.'
 };
-let packet;
-try{packet=JSON.parse(localStorage.getItem(key));}catch(e){}
-let s=packet?.now?.version===1&&C.nodes[packet.now.step]?packet.now:M.create(C);
-let previous=packet?.now===s&&Array.isArray(packet?.previous)?packet.previous.slice(-45):[];
+let s=M.create(C);
+let previous=[];
 let tab=mapping[s.step]||'campaign',focus=null,sel={},coach=null;
-const save=()=>{try{localStorage.setItem(key,JSON.stringify({now:s,previous}));}catch(e){}};
 const records=b=>Object.values(s.records[b]||{});
 function locate(id){
  for(const b of ['contacts','companies','deals','tickets','orders','tasks','notes'])if(s.records[b][id])return [b,s.records[b][id]];
@@ -134,7 +131,7 @@ function execute(){
  previous=[...previous,s].slice(-45);const changed=s.step!==next.step;
  s=next;sel={};coach=null;
  if(changed){tab=mapping[s.step]||tab;focus=null;}
- save();draw();
+ draw();
  byId('turn-title').focus({preventScroll:true});
 }
 document.addEventListener('click',e=>{
@@ -148,10 +145,10 @@ document.addEventListener('click',e=>{
  switch(b.dataset.do){
  case 'play':execute();break;
  case 'coach':coach=!(coach!==null?coach:!!s.feedback);desk();break;
- case 'undo':if(previous.length){s=previous.pop();tab=mapping[s.step]||'campaign';focus=null;sel={};coach=null;save();draw();byId('turn-title').focus({preventScroll:true});}break;
+ case 'undo':if(previous.length){s=previous.pop();tab=mapping[s.step]||'campaign';focus=null;sel={};coach=null;draw();byId('turn-title').focus({preventScroll:true});}break;
  case 'help':byId('guide').showModal();break;
  case 'restart':byId('restart').showModal();break;
- case 'reset':byId('restart').close();s=M.create(C);previous=[];tab='campaign';focus=null;sel={};coach=null;save();draw();break;
+ case 'reset':byId('restart').close();s=M.create(C);previous=[];tab='campaign';focus=null;sel={};coach=null;draw();break;
  }
 });
 draw();

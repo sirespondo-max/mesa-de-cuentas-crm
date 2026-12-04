@@ -1,22 +1,46 @@
 <!doctype html>
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mesa de cuentas · CRM industrial</title>
-<meta name="description" content="Simulador comercial B2B. Lanza una campaña, cualifica solicitudes y desarrolla una cuenta industrial.">
-<link rel="stylesheet" href="estilo.css"><script defer src="motor.js"></script><script defer src="caso.js"></script><script defer src="app.js"></script></head>
+<title>Mesa de cuentas | Simulador de negociación B2B y CRM de ventas</title>
+<meta name="description" content="Juego online gratuito para practicar negociación comercial B2B y CRM de ventas. Gestiona una cuenta industrial y aprende cómo se evalúan tus decisiones.">
+<link rel="canonical" href="https://thesecurestore.com/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:site_name" content="Mesa de cuentas">
+<meta property="og:title" content="Mesa de cuentas | Simulador de negociación B2B y CRM de ventas">
+<meta property="og:description" content="Juego online gratuito para practicar negociación comercial B2B y CRM de ventas. Gestiona una cuenta industrial y aprende cómo se evalúan tus decisiones.">
+<meta property="og:url" content="https://thesecurestore.com/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Mesa de cuentas | Simulador de negociación B2B y CRM de ventas">
+<meta name="twitter:description" content="Juego online gratuito para practicar negociación comercial B2B y CRM de ventas. Gestiona una cuenta industrial y aprende cómo se evalúan tus decisiones.">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Mesa de cuentas","description":"Juego online gratuito para practicar negociación comercial B2B y CRM de ventas. Gestiona una cuenta industrial y aprende cómo se evalúan tus decisiones.","url":"https://thesecurestore.com/","inLanguage":"es","applicationCategory":"EducationalApplication","browserRequirements":"Requiere JavaScript para jugar","isAccessibleForFree":true,"author":{"@type":"Person","name":"Aníbal Pedreño","sameAs":"https://www.linkedin.com/in/anibalcv/"}}</script>
+<style>.brand small{display:block;letter-spacing:.06em;line-height:1.35}.top-right{flex-shrink:0}.play-notice{margin:0 0 12px;color:var(--ink);font-size:.87rem}.intro-guide{margin-top:16px;padding:14px 16px}.intro-guide h2{margin:0 0 .45rem}.intro-guide h3{margin:.8rem 0 .2rem;font-size:1rem}.intro-guide p{margin:0 0 .6rem;line-height:1.5}footer{flex-wrap:wrap}</style>
+<link rel="stylesheet" href="estilo.css"><script defer src="motor.js"></script><script defer src="caso.js"></script><script defer src="app.js?v=sesion"></script></head>
 <body><a class="skip" href="#work">Ir al área de juego</a>
-<header class="top"><div class="brand"><div class="logo" aria-hidden="true"><i></i><i></i><i></i></div><div><strong>Mesa de cuentas</strong><small>SIMULADOR CRM INDUSTRIAL</small></div></div><div class="top-right"><span class="sim">Simulación</span><strong id="day">Día 01</strong><button class="outline" type="button" data-do="help">Guía</button></div></header>
+<header class="top"><div class="brand"><div class="logo" aria-hidden="true"><i></i><i></i><i></i></div><div><strong>Mesa de cuentas</strong><small>JUEGO DE NEGOCIACIÓN B2B Y CRM DE VENTAS</small></div></div><div class="top-right"><span class="sim">Simulación</span><strong id="day">Día 01</strong><button class="outline" type="button" data-do="help">Guía</button></div></header>
 <div id="layout" class="layout">
 <aside class="nav" aria-label="Navegación CRM" id="nav"></aside>
-<main id="work" tabindex="-1"><div class="lead"><div><div class="eyebrow">MODO CAMPAÑA <span> / </span> EMBALAJE INDUSTRIAL</div><h1>De la campaña a la cuenta</h1><p id="subtitle">Una campaña. Tres filiales. Un historial que importa.</p></div><div class="chapter" id="chapters" aria-label="Progreso de campaña"></div></div>
+<main id="work" tabindex="-1"><div class="lead"><div><div class="eyebrow">MODO CAMPAÑA <span> / </span> EMBALAJE INDUSTRIAL</div><h1>Simulador de negociación B2B y CRM de ventas</h1><p id="subtitle">Practica la gestión de una cuenta industrial: capta oportunidades, negocia acuerdos y resuelve incidencias de entrega.</p></div><div class="chapter" id="chapters" aria-label="Progreso de campaña"></div></div>
+<p class="play-notice"><strong>Simulación online, sin registro.</strong> El juego no solicita datos personales ni guarda tu progreso. Si recargas o cierras la página, perderás la partida.</p>
+<noscript><p>Activa JavaScript para jugar. Puedes leer cómo funciona el simulador más abajo.</p></noscript>
 <div class="metrics" id="metrics"></div>
 <div class="board"><section class="pane view" id="view" aria-label="Registros CRM"></section><section class="pane history" aria-label="Cronología"><div class="pane-head"><div class="eyebrow">ACTIVIDAD</div><h2>Cronología</h2></div><div class="thread" id="timeline" aria-live="polite"></div></section></div>
 <section class="desk" aria-labelledby="turn-title" id="desk"></section>
+<section class="pane intro-guide" aria-labelledby="sobre">
+<h2 id="sobre">Cómo funciona Mesa de cuentas</h2>
+<p>Mesa de cuentas es un juego online gratuito para practicar negociación comercial B2B. Asumes el papel de delegado comercial en una cuenta ficticia de embalaje industrial, desde la primera campaña hasta la posventa.</p>
+<h3>¿Qué puedes practicar?</h3>
+<p>Decidir qué preguntar antes de cotizar, cuándo llamar en vez de escribir, cuándo plantear un descuento y cómo actuar si hay una rotura de stock o un fallo de transporte.</p>
+<h3>¿Cómo se evalúan las decisiones?</h3>
+<p>El resultado de la venta y la calidad de tus decisiones se valoran por separado. Un descuento precipitado puede ayudarte a cerrar un pedido y complicarte la siguiente negociación. La mentoría explica las consecuencias de tu decisión.</p>
+<h3>¿Es un juego de HubSpot?</h3>
+<p>No. Es una simulación independiente, inspirada en la estructura de HubSpot CRM: contactos, empresas, negocios y tickets. No necesitas una cuenta de HubSpot.</p>
+</section>
 </main></div>
-<footer id="autor"><span><strong>Aníbal Pedreño</strong> · Delegado comercial B2B · <a href="https://www.linkedin.com/in/anibalcv/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Ver perfil en LinkedIn</a></span><span>Práctica independiente · No afiliada a HubSpot · Datos ficticios</span><span>Todo lo que hagas se queda en este navegador.</span></footer>
+<footer id="autor"><span>Simulación creada por <strong>Aníbal Pedreño</strong> · Delegado comercial B2B · <a href="https://www.linkedin.com/in/anibalcv/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline">Ver perfil en LinkedIn</a></span><span>Práctica independiente · No afiliada a HubSpot · Datos ficticios</span></footer>
 <dialog id="guide"><div class="dialog-body"><div class="eyebrow">GUÍA DE JUEGO</div><h2>Mesa de cuentas</h2>
 <p>Usa las fichas del panel inferior para elegir un canal, un destinatario y una acción. Revisa la combinación antes de ejecutarla.</p>
 <ul><li><b>Marketing:</b> primero eliges el gancho. Todos los formularios recibidos deben tener respuesta.</li><li><b>CRM:</b> un contacto no es un negocio. Consulta asociaciones, etapas, tareas y notas.</li><li><b>Agenda:</b> el reloj es simulado. Los clientes pueden esperar, decir que no o no contestar.</li><li><b>Mentoría:</b> revisa una decisión o rebobina. El resultado comercial y el aprendizaje se registran por separado.</li></ul>
 <p>Recursos: <a href="https://knowledge.hubspot.com/es/forms/create-and-edit-forms" target="_blank" rel="noopener">Formularios</a> · <a href="https://knowledge.hubspot.com/es/object-settings/set-up-and-customize-pipelines" target="_blank" rel="noopener">Pipelines</a> · <a href="https://knowledge.hubspot.com/es/records/manually-log-activities-on-records" target="_blank" rel="noopener">Actividades</a> · <a href="https://knowledge.hubspot.com/es/records/add-a-parent-or-child-company" target="_blank" rel="noopener">Empresas vinculadas</a>.</p>
 <form method="dialog"><button class="primary">Volver a la partida</button></form></div></dialog>
-<dialog id="restart"><div class="dialog-body"><h2>¿Empezar otra partida?</h2><p>Se borrará el progreso de esta campaña en este navegador.</p><div class="controls"><button type="button" class="primary" data-do="reset">Empezar de nuevo</button><form method="dialog"><button class="outline">Conservar partida</button></form></div></div></dialog>
+<dialog id="restart"><div class="dialog-body"><h2>¿Empezar otra partida?</h2><p>Se perderá el progreso de la partida actual.</p><div class="controls"><button type="button" class="primary" data-do="reset">Empezar de nuevo</button><form method="dialog"><button class="outline">Conservar partida</button></form></div></div></dialog>
 </body></html>
