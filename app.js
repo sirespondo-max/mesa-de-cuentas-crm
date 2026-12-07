@@ -19,7 +19,16 @@ const hints={
  map:'Distingue quién decide por planta de quién negocia para el grupo. Confirma la asociación antes de registrarla.',
  group:'Usa lo que ya consta: experiencia de entrega, margen y notas del piloto. A cambio de cada mejora, pide un compromiso verificable.'
 };
-let s=M.create(C);
+const durango=new URLSearchParams(location.search).get('reto')==='durango'&&typeof C.startDurango==='function';
+const initial=()=>durango?C.startDurango():M.create(C);
+let s=initial();
+if(durango){
+ document.title='Reto Durango: negocia el 5 % | Mesa de cuentas';
+ byId('game-mode').textContent='RETO RÁPIDO / EMBALAJE INDUSTRIAL';
+ byId('game-title').textContent='Durango: Compras pide un 5 %';
+ byId('subtitle').textContent='Aclara qué quiere ahorrar Compras y negocia un primer pedido sin confundir previsión con compromiso.';
+ byId('open-challenge').hidden=true;byId('back-campaign').hidden=false;
+}
 let previous=[];
 let tab=mapping[s.step]||'campaign',focus=null,sel={},coach=null;
 const records=b=>Object.values(s.records[b]||{});
@@ -106,7 +115,7 @@ function phaseMail(){
  const box=byId('phase-mail'), phase=C.chapters.find(c=>c.steps.includes(s.step)), key=phase?.steps[0];
  if(s.end||!assignments[key]){box.hidden=true;mailKey=null;return false;}
  if(key===mailKey)return false;
- const [subject,body]=assignments[key];
+ const [subject,body]=durango?['Tu encargo: el 5 % de Durango','Compras pide un 5 %. Aclara si habla de tarifa o de coste por palé. Verifica qué puedes demostrar y qué volumen cuenta antes de presentar condiciones para el primer pedido. El reto termina cuando registras el lote.']:assignments[key];
  box.innerHTML='<summary id="mail-subject"><span class="eyebrow">CORREO SIMULADO · '+esc(phase.name)+'</span> '+esc(subject)+'</summary>'+
  '<p class="sender"><strong>De:</strong> Dirección Comercial · <strong>Para:</strong> Delegado comercial</p>'+
  '<p class="assignment">'+esc(body)+'</p><a href="#turn-title" data-go="turn">Ir a la mesa de interlocución ↓</a>';
@@ -206,19 +215,29 @@ function row(title,kind,values){
 }
 const labels=a=>a.map(v=>({id:v,label:v}));
 const markNames={marketing:'Captación',negociacion:'Negociación',precipitado:'Concesión precipitada',seguimiento:'Seguimiento',evidencia:'Validación',servicio:'Posventa',expansion:'Expansión',rappel:'Rappel',prioridad:'Prioridad de servicio'};
+function challengeSummary(){
+ const o=s.records.orders.order1;if(!durango||!s.end||!o)return '';
+ const comparison=n=>T.comparison(n,100,75,C.rebateTerms);
+ const numbers=n=>{const x=comparison(n);return n+' bobinas: '+money2(x.direct.contribution)+' con 5 % directo frente a '+money2(x.rebate.contribution)+' con rápel.';};
+ const quantity=s.facts.rebateAsked?'540 compradas el último año; 800 previstas, no comprometidas.':'Dato por confirmar: 540 compradas el último año; 800 previstas, no comprometidas.';
+ return '<div class="challenge-numbers"><strong>Qué quedó realmente acordado</strong><ul><li>Lote: '+esc(o.qty)+' bobinas a '+money2(o.price)+'/ud. · '+money2(o.qty*(o.price-o.cost))+' de contribución antes de otros costes. Todavía no hay abono.</li><li>'+esc(quantity)+'</li><li>'+esc(numbers(540))+'</li><li>'+esc(numbers(800))+'</li></ul><p>Comparación anual hipotética a 100 € de tarifa y 75 € de coste directo, sin IVA ni otros costes. No es el importe del pedido ni una promesa de compra.</p></div>';
+}
 function desk(){
- const n=C.nodes[s.step],a=getOptions(), c=picks(a), selected=c.moves.find(x=>x.id===sel.move);
+ const n=C.nodes[s.step],a=getOptions();
+ const guided=s.step==='marketing'&&s.turn===0&&a.length&&a.every(x=>x.channel===a[0].channel&&x.target===a[0].target);
+ if(guided)sel={...sel,channel:a[0].channel,target:a[0].target};
+ const c=picks(a),selected=c.moves.find(x=>x.id===sel.move);
  const f=s.feedback, shown=coach!==null?coach:!!f, hm='<div class="coach" aria-live="polite"><strong>'+esc(f?.title||'Antes de decidir')+'</strong><p>'+esc(f?.body||hints[s.step]||'Comprueba el historial y los compromisos antes de ejecutar la siguiente acción.')+'</p>'+(f?.concept?'<small>'+esc(f.concept)+'</small>':'')+'</div>';
  const available=chapterIndex(s)+(s.end?1:0);
- const review=lessonNames.slice(0,available).map((_,i)=>'<button type="button" class="outline" data-do="theory" data-lesson="'+i+'">Repaso: '+esc(C.chapters[i].name)+'</button>').join('');
+ const review=lessonNames.map((_,i)=>i).filter(i=>i<available&&(!durango||i===1)).map(i=>'<button type="button" class="outline" data-do="theory" data-lesson="'+i+'">Repaso: '+esc(C.chapters[i].name)+'</button>').join('');
  const studyButton=e=>e?'':'<button type="button" class="outline study-button" data-do="study" aria-haspopup="dialog">Teoría</button>';
  const secondary=studyButton(s.end)+'<button type="button" class="outline" data-do="coach">'+(shown?'Ocultar mentoría':'Mentoría')+'</button>'+(previous.length?'<button type="button" class="outline" data-do="undo">Rebobinar un turno</button>':'')+'<button type="button" class="outline" data-do="restart">Reiniciar</button>'+review;
  const e=s.end;
  byId('desk').innerHTML='<div class="desk-head"><div><div class="eyebrow">'+(e?'FIN DE LA PARTIDA':'MESA DE INTERLOCUCIÓN')+'</div><h2 id="turn-title" tabindex="-1">'+esc(e?.title||n.title)+'</h2></div><span class="tag">'+esc(n.tag)+'</span></div><p>'+esc(e?.body||n.brief)+'</p>'+
  (e?'<div class="result">'+pill(e.result==='suspenso'?'Evaluación: suspenso':e.result==='aprobado'?'Evaluación: aprobado':'Evaluación: resultado parcial',e.result==='suspenso'?'fail':'good')+Object.entries(s.marks).map(([k,v])=>pill(markNames[k]+': '+(k==='precipitado'?'Suspenso':['Revisar','Parcial','Bien'][v]),v===0?'fail':v===2?'good':'warn')).join('')+'</div>':
- row('① Canal','channel',labels(c.channels))+row('② Destinatario','target',labels(c.targets))+row('③ Acción','move',c.moves.map(x=>({id:x.id,label:x.move}))))+
+ (guided?row('Elige el gancho','move',c.moves.map(x=>({id:x.id,label:x.move}))):row('① Canal','channel',labels(c.channels))+row('② Destinatario','target',labels(c.targets))+row('③ Acción','move',c.moves.map(x=>({id:x.id,label:x.move})))) )+
  '<div class="controls">'+(e?'':'<button type="button" class="primary" data-do="play" '+(selected?'':'disabled')+'>Ejecutar acción</button>')+secondary+
- (selected?'<small>'+esc(selected.channel+' · '+selected.target+' · '+selected.move)+'</small>':'')+'</div>'+(shown?hm:'');
+ (selected?'<small>'+esc(selected.channel+' · '+selected.target+' · '+selected.move)+'</small>':'')+'</div>'+(shown?hm:'')+challengeSummary();
 }
 function draw(){nav();metrics();view();timeline();desk();byId('study-quick').hidden=!!s.end;return phaseMail();}
 function choose(kind,id){
@@ -232,6 +251,7 @@ function execute(){
  const action=picks(getOptions()).moves.find(a=>a.id===sel.move);
  if(!action)return;
  const next=M.play(s,C,action.id);if(!next)return;
+ if(durango)C.finishDurango(next);
  previous=[...previous,s].slice(-45);const changed=s.step!==next.step;
  const before=chapterIndex(s);
  s=next;sel={};coach=null;
@@ -256,7 +276,7 @@ document.addEventListener('click',e=>{
  case 'theory':showTheory(Number(b.dataset.lesson));break;
  case 'help':byId('guide').showModal();break;
  case 'restart':byId('restart').showModal();break;
- case 'reset':byId('restart').close();s=M.create(C);previous=[];tab='campaign';focus=null;sel={};coach=null;mailKey=null;focusTurn(draw());break;
+ case 'reset':byId('restart').close();s=initial();previous=[];tab=mapping[s.step]||'campaign';focus=null;sel={};coach=null;mailKey=null;focusTurn(draw());break;
  }
 });
 draw();

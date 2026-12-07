@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict');
+const M=require('./motor'), C=require('./caso');
+const step=(s,k)=>{const n=M.play(s,C,k);assert.ok(n,s.step+' → '+k);return C.finishDurango(n)};
+const go=(s,...ids)=>ids.reduce(step,s);
+const fresh=C.startDurango();
+assert.equal(fresh.step,'discover');assert.equal(fresh.turn,0);assert.equal(fresh.records.deals['deal-d'].amount,null);
+const diag=['criterion','volumes','pilot','ops','trial'];
+const close=['send-contract','wait','win'];
+const solid=go(fresh,...diag,'rebate-ask','rebate-tiers',...close);
+assert.equal(solid.end.result,'aprobado');assert.equal(solid.records.orders.order1.qty,40);assert.equal(solid.records.orders.order1.price,100);
+assert.equal(solid.records.deals['deal-d'].amount,4000);assert.equal(solid.events.length,0);assert.equal(M.options(solid,C).length,0);
+const haste=go(C.startDurango(),'freecut','wait','buyer','trial','rebate-review',...close);
+assert.equal(haste.end.result,'suspenso');assert.equal(haste.records.deals['deal-d'].stage,'Cierre ganado');assert.equal(haste.records.orders.order1.price,95);
+const direct=go(C.startDurango(),...diag,'rebate-ask','rebate-direct',...close);
+assert.equal(direct.end.result,'parcial');assert.equal(direct.records.orders.order1.price,95);
+const unasked=go(C.startDurango(),...diag,'rebate-tiers',...close);assert.equal(unasked.end.result,'parcial');
+assert.equal(C.startDurango().records.orders.order1,undefined);
+console.log('OK: diagnóstico y rápel, cierre precipitado, 5 % tardío y falta de volumen.');

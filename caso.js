@@ -426,7 +426,25 @@ const events={
  here(s,'groupClose');
  }
 };
-return {rebateTerms,start:'marketing',nodes,events,stages,ticketStages,lead,title:'Grupo Artea',chapters:[
+function startDurango(){
+ const s=M.create({start:'discover'});
+ addPerson(s,'d');choose(s,'d');
+ msg(s,lead.d.name,'Necesito un 5 % para moverlo. ¿Qué me propones?', 'd','deal-d');
+ return s;
+}
+function finishDurango(s){
+ if(s.step!=='dispatch'||s.end)return s;
+ // El reto termina al registrar el primer pedido, antes de simular la entrega.
+ s.events=[];here(s,'won');
+ const confirmed=get(s,'proofQuality')==='verificada';
+ const volume=!!get(s,'rebateAsked');
+ const concession=get(s,'anchor')?true:false;
+ const result=s.marks.precipitado===0?'suspenso':confirmed&&volume&&!concession?'aprobado':'parcial';
+ const condition=!confirmed?'No quedó verificado el ahorro por palé.':!volume?'Faltó distinguir las compras reales de la previsión.':concession?'La tarifa bajó sin un volumen comprometido a cambio.':'Has verificado el coste por palé y separado previsión de compromiso sin regalar tarifa.';
+ end(s,'Reto completado: primer pedido de Durango','Compras aceptó un lote de 40 bobinas, no un contrato anual. '+condition,result);
+ return s;
+}
+return {rebateTerms,startDurango,finishDurango,start:'marketing',nodes,events,stages,ticketStages,lead,title:'Grupo Artea',chapters:[
  {name:'Captación',steps:['marketing','inbox','qualify']},
  {name:'Primera venta',steps:['discover','follow','pilot','rebate','contract','awaitContract','won']},
  {name:'Posventa',steps:['dispatch','ticket','resolve','receive']},
