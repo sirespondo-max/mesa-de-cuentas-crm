@@ -110,7 +110,7 @@ function phaseMail(){
  box.innerHTML='<summary id="mail-subject"><span class="eyebrow">CORREO SIMULADO · '+esc(phase.name)+'</span> '+esc(subject)+'</summary>'+
  '<p class="sender"><strong>De:</strong> Dirección Comercial · <strong>Para:</strong> Delegado comercial</p>'+
  '<p class="assignment">'+esc(body)+'</p><a href="#turn-title" data-go="turn">Ir a la mesa de interlocución ↓</a>';
- box.hidden=false;box.open=true;mailKey=key;return true;
+ box.hidden=false;box.open=s.turn>0;mailKey=key;return true;
 }
 function focusTurn(newMail){
  const target=byId(newMail?'mail-subject':'turn-title');
@@ -220,11 +220,7 @@ function desk(){
  '<div class="controls">'+(e?'':'<button type="button" class="primary" data-do="play" '+(selected?'':'disabled')+'>Ejecutar acción</button>')+secondary+
  (selected?'<small>'+esc(selected.channel+' · '+selected.target+' · '+selected.move)+'</small>':'')+'</div>'+(shown?hm:'');
 }
-function intro(){
- const box=byId('game-intro'),atStart=s.turn===0,slot=byId(atStart?'intro-start':'intro-end');
- if(box&&slot&&box.parentElement!==slot){slot.append(box);box.open=atStart;}
-}
-function draw(){nav();metrics();view();timeline();desk();intro();byId('study-quick').hidden=!!s.end;return phaseMail();}
+function draw(){nav();metrics();view();timeline();desk();byId('study-quick').hidden=!!s.end;return phaseMail();}
 function choose(kind,id){
  if(kind==='channel'){sel={channel:id};}
  else if(kind==='target'){sel.target=id;delete sel.move;}
