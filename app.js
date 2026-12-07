@@ -147,6 +147,55 @@ function showTheory(i,after=null){
 }
 byId('theory').addEventListener('close',()=>{if(afterTheory!==null){focusTurn(afterTheory);afterTheory=null;}});
 
+const T=window.Teoria;
+const studyDialog=byId('study');
+let studyTrigger=null;
+const money2=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(n);
+function calculator(){
+ return '<details class="study-calc" open><summary>Comparador: tarifa, descuento directo y rápel</summary>'+
+ '<p>Son tres ofertas alternativas, no acumulables. El rápel del ejemplo se calcula sobre todas las bobinas elegibles: las facturadas a Durango y no devueltas. No es un descuento solo para las unidades que superan el umbral.</p>'+
+ '<div class="study-form"><label>Tarifa base (€/bobina)<input id="study-base" type="number" min="0.01" max="100000" step="0.01" value="100" inputmode="decimal"></label>'+
+ '<label>Coste directo (€/bobina)<input id="study-cost" type="number" min="0" max="100000" step="0.01" value="75" inputmode="decimal"></label>'+
+ '<label>Volumen a simular<input id="study-qty" type="number" min="1" max="1000000" step="1" value="800" inputmode="numeric"></label></div>'+
+ '<p class="study-small">Ejemplo sin IVA ni costes extraordinarios. Si ya pactaste 95 €/bobina, puedes usar 95 € como base del rápel; la columna de descuento seguirá mostrando un 5 % hipotético sobre la base introducida, no una rebaja adicional disponible en la partida.</p>'+
+ '<div id="study-results"></div><p class="study-small"><b>Desde 800:</b> primero se descuenta el 2 % y luego el 3 % sobre ese neto: 1 − (0,98 × 0,97) = <b>4,94 %</b>. El abono se liquida aparte; el coste directo no cambia. El pronto pago, en cambio, remunera pagar antes.</p></details>';
+}
+function studyResults(){
+ const inputs=['base','cost','qty'].map(k=>byId('study-'+k));
+ const result=byId('study-results');
+ if(!result)return;
+ if(inputs.some(el=>!el.value||!el.validity.valid)){
+  result.innerHTML='<p role="status">Introduce importes válidos y un volumen entero positivo.</p>';return;
+ }
+ const [base,cost,qty]=inputs.map(el=>el.valueAsNumber);
+ const estimate=n=>T.comparison(n,base,cost,C.rebateTerms);
+ const q=estimate(qty);
+ const cell=o=>'<td>'+money2(o.net)+'<small>'+money2(o.unit)+'/ud.</small></td>';
+ const tab=(label,headers,rows)=>'<div class="study-scroll" tabindex="0" role="region" aria-label="'+label+'"><table><caption>'+label+'</caption><thead><tr>'+headers.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>';
+ result.innerHTML=tab('Volúmenes alrededor de los umbrales',['Bobinas','Tarifa sin rebaja','5 % directo','Rápel al cierre'],
+ [499,500,799,800].map(n=>{const x=estimate(n);return '<tr><th scope="row">'+n+'</th>'+cell(x.standard)+cell(x.direct)+cell(x.rebate)+'</tr>'}).join(''))+
+ tab('Tu escenario: '+qty.toLocaleString('es-ES')+' bobinas',['Oferta','Neto','Abono posterior','Contribución'],
+ [['Sin rebaja',q.standard,0],['5 % directo',q.direct,0],['Rápel',q.rebate,q.credit]].map(([label,v,credit])=>'<tr><th scope="row">'+label+'</th><td>'+money2(v.net)+'</td><td>'+money2(credit)+'</td><td>'+money2(v.contribution)+'</td></tr>').join(''))+
+ '<p class="study-small"><b>Contribución</b> = importe neto − volumen × coste directo. Para elegir, compara también el compromiso real de compra y cuándo se aplica la mejora.</p>';
+}
+function showStudy(trigger){
+ const i=chapterIndex(s);
+ if(i<0||studyDialog.open)return;
+ const [name,title,overview,question]=T.phases[i];
+ const topic=T.steps[s.step];
+ const renderCards=cards=>cards.map(([label,body])=>'<div class="study-card"><h4>'+esc(label)+'</h4><p>'+esc(body)+'</p></div>').join('');
+ byId('study-title').textContent='Teoría · '+name;
+ byId('study-body').innerHTML='<h3>'+esc(title)+'</h3><p>'+esc(overview)+'</p>'+
+ '<section aria-label="Decisión actual"><h3>'+esc(topic[0])+'</h3><div class="study-grid">'+renderCards(topic.slice(1))+'</div></section>'+
+ (i===1?calculator():'')+
+ '<p class="study-question"><b>Antes de decidir:</b> '+esc(question)+'</p>';
+ if(i===1)studyResults();
+ studyTrigger=trigger;
+ studyDialog.showModal();byId('study-title').focus();
+}
+studyDialog.addEventListener('input',e=>{if(e.target.matches('.study-form input'))studyResults();});
+studyDialog.addEventListener('close',()=>studyTrigger?.focus({preventScroll:true}));
+
 function getOptions(){return M.options(s,C);}
 function picks(a){
  return {channels:[...new Set(a.map(x=>x.channel))],targets:[...new Set(a.filter(x=>x.channel===sel.channel).map(x=>x.target))],moves:a.filter(x=>x.channel===sel.channel&&x.target===sel.target)};
@@ -162,7 +211,8 @@ function desk(){
  const f=s.feedback, shown=coach!==null?coach:!!f, hm='<div class="coach" aria-live="polite"><strong>'+esc(f?.title||'Antes de decidir')+'</strong><p>'+esc(f?.body||hints[s.step]||'Comprueba el historial y los compromisos antes de ejecutar la siguiente acción.')+'</p>'+(f?.concept?'<small>'+esc(f.concept)+'</small>':'')+'</div>';
  const available=chapterIndex(s)+(s.end?1:0);
  const review=lessonNames.slice(0,available).map((_,i)=>'<button type="button" class="outline" data-do="theory" data-lesson="'+i+'">Repaso: '+esc(C.chapters[i].name)+'</button>').join('');
- const secondary='<button type="button" class="outline" data-do="coach">'+(shown?'Ocultar mentoría':'Mentoría')+'</button>'+(previous.length?'<button type="button" class="outline" data-do="undo">Rebobinar un turno</button>':'')+'<button type="button" class="outline" data-do="restart">Reiniciar</button>'+review;
+ const studyButton=e=>e?'':'<button type="button" class="outline study-button" data-do="study" aria-haspopup="dialog">Teoría</button>';
+ const secondary=studyButton(s.end)+'<button type="button" class="outline" data-do="coach">'+(shown?'Ocultar mentoría':'Mentoría')+'</button>'+(previous.length?'<button type="button" class="outline" data-do="undo">Rebobinar un turno</button>':'')+'<button type="button" class="outline" data-do="restart">Reiniciar</button>'+review;
  const e=s.end;
  byId('desk').innerHTML='<div class="desk-head"><div><div class="eyebrow">'+(e?'FIN DE LA PARTIDA':'MESA DE INTERLOCUCIÓN')+'</div><h2 id="turn-title" tabindex="-1">'+esc(e?.title||n.title)+'</h2></div><span class="tag">'+esc(n.tag)+'</span></div><p>'+esc(e?.body||n.brief)+'</p>'+
  (e?'<div class="result">'+pill(e.result==='suspenso'?'Evaluación: suspenso':e.result==='aprobado'?'Evaluación: aprobado':'Evaluación: resultado parcial',e.result==='suspenso'?'fail':'good')+Object.entries(s.marks).map(([k,v])=>pill(markNames[k]+': '+(k==='precipitado'?'Suspenso':['Revisar','Parcial','Bien'][v]),v===0?'fail':v===2?'good':'warn')).join('')+'</div>':
@@ -174,7 +224,7 @@ function intro(){
  const box=byId('game-intro'),atStart=s.turn===0,slot=byId(atStart?'intro-start':'intro-end');
  if(box&&slot&&box.parentElement!==slot){slot.append(box);box.open=atStart;}
 }
-function draw(){nav();metrics();view();timeline();desk();intro();return phaseMail();}
+function draw(){nav();metrics();view();timeline();desk();intro();byId('study-quick').hidden=!!s.end;return phaseMail();}
 function choose(kind,id){
  if(kind==='channel'){sel={channel:id};}
  else if(kind==='target'){sel.target=id;delete sel.move;}
@@ -206,6 +256,7 @@ document.addEventListener('click',e=>{
  case 'play':execute();break;
  case 'coach':coach=!(coach!==null?coach:!!s.feedback);desk();break;
  case 'undo':if(previous.length){s=previous.pop();tab=mapping[s.step]||'campaign';focus=null;sel={};coach=null;focusTurn(draw());}break;
+ case 'study':showStudy(b);break;
  case 'theory':showTheory(Number(b.dataset.lesson));break;
  case 'help':byId('guide').showModal();break;
  case 'restart':byId('restart').showModal();break;
