@@ -29,7 +29,7 @@ if(durango){
  byId('subtitle').textContent='Aclara qué quiere ahorrar Compras y negocia un primer pedido sin confundir previsión con compromiso.';
  byId('open-challenge').hidden=true;byId('back-campaign').hidden=false;
 }
-let previous=[];
+let previous=[],decisions=[],branch=null;
 let tab=mapping[s.step]||'campaign',focus=null,sel={},coach=null;
 const records=b=>Object.values(s.records[b]||{});
 function locate(id){
@@ -45,7 +45,7 @@ function nav(){
  const count=k==='forms'?records('forms').filter(f=>f.status==='Pendiente de respuesta').length:k==='tasks'?records('tasks').filter(t=>t.status==='Pendiente').length:records(k).length;
  return '<button type="button" data-tab="'+k+'" '+(tab===k?'aria-current="page"':'')+'>'+tabNames[k]+(count?' <span>'+count+'</span>':'')+'</button>';
  }).join('')+'</section>';
- byId('nav').innerHTML=section('Marketing',['campaign','forms'])+section('CRM',['contacts','companies','deals','tickets','orders'])+section('Organización',['tasks','notes'])+'<button type="button" class="subtle" data-do="restart">Reiniciar partida</button>';
+ byId('nav').innerHTML=section('Marketing',['campaign','forms'])+section('CRM',['contacts','companies','deals','tickets','orders'])+section('Organización',['tasks','notes'])+(branch?'':'<button type="button" class="subtle" data-do="restart">Reiniciar partida</button>');
 }
 const field=(label,value)=>value!==null&&value!==undefined&&value!==''?'<li><b>'+esc(label)+':</b> '+esc(value)+'</li>':'';
 function detail(b,r){
@@ -215,6 +215,66 @@ function row(title,kind,values){
 }
 const labels=a=>a.map(v=>({id:v,label:v}));
 const markNames={marketing:'Captación',negociacion:'Negociación',precipitado:'Concesión precipitada',seguimiento:'Seguimiento',evidencia:'Validación',servicio:'Posventa',expansion:'Expansión',rappel:'Rappel',prioridad:'Prioridad de servicio'};
+const reviewWeight={marketing:8,inbox:2,qualify:3,discover:7,follow:3,pilot:6,rebate:7,resolve:8,receive:5,group:9};
+const assessment=end=>end?({aprobado:'Aprobado',parcial:'Resultado parcial',suspenso:'Suspenso'}[end.result]||end.result):'En curso';
+function logDecision(before,next,action){
+ if(action.id==='wait'&&before.step===next.step)return;
+ const choices=M.options(before,C).filter(o=>o.id!==action.id);
+ if(!choices.length)return;
+ const priority=reviewWeight[before.step]??1;
+ const logs=next.log.slice(before.log.length);
+ const consequence=logs.find(l=>['Cliente','Incidencia','Entrega','Resultado'].includes(l.kind))?.message
+   ||next.feedback?.body||logs.find(l=>l.kind==='Nota')?.message||'La decisión quedó registrada en el CRM.';
+ let rank=priority+((before.step==='group'&&action.id.startsWith('group-')&&action.id!=='group-ask')?3:0);
+ if(next.marks.precipitado===0&&before.marks.precipitado!==0)rank+=6;
+ if(next.facts.earlyPitch&&!before.facts.earlyPitch)rank+=10;
+ if(next.end?.result==='suspenso')rank+=5;
+ const preferred=before.step==='group'&&before.records.tickets.t1?.status!=='Cerrado'?
+  ['verify-in-group','wait','group-ask']:before.step==='discover'?['criterion','volumes','pilot']:before.step==='resolve'?['split','backup']:before.step==='receive'?['early-listen','close-ticket','wait']:[]; 
+ const offer=preferred.map(id=>choices.find(o=>o.id===id)).find(Boolean)||choices[0];
+ decisions.push({before,id:action.id,choice:action.move,alternative:offer.move,consequence,rank});
+}
+function rankedDecisions(){
+ const best=new Map();
+ decisions.forEach((v,i)=>{const prev=best.get(v.before.step);if(!prev||v.rank>prev.rank)best.set(v.before.step,{...v,i});});
+ return [...best.values()].sort((a,b)=>b.rank-a.rank||a.i-b.i).slice(0,3).sort((a,b)=>a.i-b.i);
+}
+function report(v){
+ const deals=Object.values(v.records.deals).filter(d=>d.stage==='Cierre ganado');
+ const total=deals.reduce((n,d)=>n+(Number(d.amount)||0),0);
+ const order=v.records.orders.order1,ticket=v.records.tickets.t1,scope=v.records.deals['deal-g'];
+ return '<p><b>'+esc(assessment(v.end))+'</b></p><p>Cierres ganados: '+deals.length+' · '+esc(money(total))+' de importe registrado</p>'+
+ (order?'<p>Primer pedido: '+esc(order.qty)+' bobinas a '+money2(order.price)+'/ud.'+(order.extra==null?'':' · Coste de incidencia: '+money2(order.extra))+'</p>':'')+
+ (scope?'<p>Acuerdo marco: '+esc(scope.stage||'Sin etapa')+(v.records.deals['deal-g-pilot']?.stage==='Cierre ganado'?' · Piloto limitado ganado':'')+'</p>':'')+
+ (ticket?'<p>Ticket de la primera entrega: '+esc(ticket.status)+'</p>':'');
+}
+function decisionReview(){
+ if(branch){
+  if(!s.end)return '<section class="review-panel" aria-label="Ruta alternativa"><h3>Ruta alternativa</h3><p>En la partida original elegiste «'+esc(branch.checkpoint.choice)+'». Juega desde este punto hasta el final para comparar. El resultado original sigue intacto.</p><button type="button" class="outline" data-do="review-back">Volver a la partida original</button></section>';
+  return '<section class="review-panel" aria-labelledby="review-title"><h3 id="review-title" tabindex="-1">Compara las dos rutas</h3><div class="review-grid"><article><h4>Partida original</h4>'+report(branch.original)+'</article><article><h4>Ruta alternativa</h4>'+report(s)+'</article></div><p>El importe registrado no es margen ni cobro. Compara también la evaluación y lo que se cumplió.</p><button type="button" class="outline" data-do="review-back">Volver a la partida original</button></section>';
+ }
+ if(!s.end||!decisions.length)return '';
+ const cards=rankedDecisions();
+ return '<section class="review-panel" aria-labelledby="review-title"><h3 id="review-title" tabindex="-1">Repasa tus decisiones</h3><p>Prueba otra opción desde ese momento. Tu partida original no se borra.</p><div class="review-grid">'+cards.map(e=>'<article><small>'+esc(day(e.before.day))+'</small><h4>'+esc(C.nodes[e.before.step].title)+'</h4><p><b>Elegiste:</b> '+esc(e.choice)+'</p><p><b>Qué pasó:</b> '+esc(e.consequence)+'</p><p><b>Otra opción:</b> '+esc(e.alternative)+'</p><button type="button" class="outline" data-do="review-start" data-decision="'+e.i+'">Probar desde aquí</button></article>').join('')+'</div></section>';
+}
+function switchState(value){
+ s=value;tab=mapping[s.step]||'campaign';focus=null;sel={};coach=null;mailKey=null;
+ draw();
+ const anchor=byId(s.end?'review-title':'turn-title')||byId('turn-title');
+ anchor.focus({preventScroll:true});anchor.scrollIntoView({block:'start'});
+}
+function startReview(index){
+ if(branch||!s.end||!rankedDecisions().some(e=>e.i===index))return;
+ const checkpoint=decisions[index];
+ branch={original:s,previous,decisions,checkpoint};
+ previous=[];decisions=[];
+ switchState(checkpoint.before);
+}
+function leaveReview(){
+ if(!branch)return;
+ const saved=branch;branch=null;previous=saved.previous;decisions=saved.decisions;
+ switchState(saved.original);
+}
 function challengeSummary(){
  const o=s.records.orders.order1;if(!durango||!s.end||!o)return '';
  const comparison=n=>T.comparison(n,100,75,C.rebateTerms);
@@ -231,13 +291,13 @@ function desk(){
  const available=chapterIndex(s)+(s.end?1:0);
  const review=lessonNames.map((_,i)=>i).filter(i=>i<available&&(!durango||i===1)).map(i=>'<button type="button" class="outline" data-do="theory" data-lesson="'+i+'">Repaso: '+esc(C.chapters[i].name)+'</button>').join('');
  const studyButton=e=>e?'':'<button type="button" class="outline study-button" data-do="study" aria-haspopup="dialog">Teoría</button>';
- const secondary=studyButton(s.end)+'<button type="button" class="outline" data-do="coach">'+(shown?'Ocultar mentoría':'Mentoría')+'</button>'+(previous.length?'<button type="button" class="outline" data-do="undo">Rebobinar un turno</button>':'')+'<button type="button" class="outline" data-do="restart">Reiniciar</button>'+review;
+ const secondary=studyButton(s.end)+'<button type="button" class="outline" data-do="coach">'+(shown?'Ocultar mentoría':'Mentoría')+'</button>'+(previous.length&&!s.end?'<button type="button" class="outline" data-do="undo">Rebobinar un turno</button>':'')+(branch?'':'<button type="button" class="outline" data-do="restart">Reiniciar</button>')+review;
  const e=s.end;
  byId('desk').innerHTML='<div class="desk-head"><div><div class="eyebrow">'+(e?'FIN DE LA PARTIDA':'MESA DE INTERLOCUCIÓN')+'</div><h2 id="turn-title" tabindex="-1">'+esc(e?.title||n.title)+'</h2></div><span class="tag">'+esc(n.tag)+'</span></div><p>'+esc(e?.body||n.brief)+'</p>'+
  (e?'<div class="result">'+pill(e.result==='suspenso'?'Evaluación: suspenso':e.result==='aprobado'?'Evaluación: aprobado':'Evaluación: resultado parcial',e.result==='suspenso'?'fail':'good')+Object.entries(s.marks).map(([k,v])=>pill(markNames[k]+': '+(k==='precipitado'?'Suspenso':['Revisar','Parcial','Bien'][v]),v===0?'fail':v===2?'good':'warn')).join('')+'</div>':
  (guided?row('Elige el gancho','move',c.moves.map(x=>({id:x.id,label:x.move}))):row('① Canal','channel',labels(c.channels))+row('② Destinatario','target',labels(c.targets))+row('③ Acción','move',c.moves.map(x=>({id:x.id,label:x.move})))) )+
  '<div class="controls">'+(e?'':'<button type="button" class="primary" data-do="play" '+(selected?'':'disabled')+'>Ejecutar acción</button>')+secondary+
- (selected?'<small>'+esc(selected.channel+' · '+selected.target+' · '+selected.move)+'</small>':'')+'</div>'+(shown?hm:'')+challengeSummary();
+ (selected?'<small>'+esc(selected.channel+' · '+selected.target+' · '+selected.move)+'</small>':'')+'</div>'+(shown?hm:'')+challengeSummary()+decisionReview();
 }
 function draw(){nav();metrics();view();timeline();desk();byId('study-quick').hidden=!!s.end;return phaseMail();}
 function choose(kind,id){
@@ -252,6 +312,7 @@ function execute(){
  if(!action)return;
  const next=M.play(s,C,action.id);if(!next)return;
  if(durango)C.finishDurango(next);
+ logDecision(s,next,action);
  previous=[...previous,s].slice(-45);const changed=s.step!==next.step;
  const before=chapterIndex(s);
  s=next;sel={};coach=null;
@@ -271,12 +332,14 @@ document.addEventListener('click',e=>{
  switch(b.dataset.do){
  case 'play':execute();break;
  case 'coach':coach=!(coach!==null?coach:!!s.feedback);desk();break;
- case 'undo':if(previous.length){s=previous.pop();tab=mapping[s.step]||'campaign';focus=null;sel={};coach=null;focusTurn(draw());}break;
+ case 'review-start':startReview(Number(b.dataset.decision));break;
+ case 'review-back':leaveReview();break;
+ case 'undo':if(previous.length&&!s.end){s=previous.pop();decisions=decisions.filter(d=>d.before.turn<s.turn);tab=mapping[s.step]||'campaign';focus=null;sel={};coach=null;focusTurn(draw());}break;
  case 'study':showStudy(b);break;
  case 'theory':showTheory(Number(b.dataset.lesson));break;
  case 'help':byId('guide').showModal();break;
- case 'restart':byId('restart').showModal();break;
- case 'reset':byId('restart').close();s=initial();previous=[];tab=mapping[s.step]||'campaign';focus=null;sel={};coach=null;mailKey=null;focusTurn(draw());break;
+ case 'restart':if(!branch)byId('restart').showModal();break;
+ case 'reset':byId('restart').close();if(branch)break;s=initial();previous=[];decisions=[];tab=mapping[s.step]||'campaign';focus=null;sel={};coach=null;mailKey=null;focusTurn(draw());break;
  }
 });
 draw();
