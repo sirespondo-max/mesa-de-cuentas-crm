@@ -1,7 +1,7 @@
 (function(){
   'use strict';
   const M=window.Mesa, R=window.MesaModoReto;
-  const pages={renovacion:'/retos/renueva-artea/',cartera:'/retos/semana-de-cartera/',distribuidor:'/retos/distribuidor/',subida:'/retos/subida-de-tarifa/',competidor:'/retos/oferta-del-competidor/',condiciones:'/retos/condiciones-de-ultima-hora/'};
+  const pages={renovacion:'/retos/renueva-artea/',cartera:'/retos/semana-de-cartera/',distribuidor:'/retos/distribuidor/',subida:'/retos/subida-de-tarifa/',competidor:'/retos/oferta-del-competidor/',condiciones:'/retos/condiciones-de-ultima-hora/',artatza:'/retos/primera-reunion-artatza/'};
   const key=new URLSearchParams(location.search).get('reto');
   if(!M||!R||!Object.hasOwn(pages,key)||!window.MesaRetos||!Object.hasOwn(window.MesaRetos,key)) return;
   const def=window.MesaRetos[key], scenario=R.scenarioFor(def);
