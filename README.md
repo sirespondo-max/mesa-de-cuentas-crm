@@ -6,7 +6,7 @@ La campaña muestra directamente los ganchos disponibles cuando el canal y el de
 
 ## Abrir y publicar
 
-Abre `index.html` desde la carpeta que contiene los seis archivos del sitio. En GitHub Pages, sube `index.html`, `estilo.css`, `motor.js`, `caso.js`, `teoria.js` y `app.js` a la raíz de la rama elegida. Configura Pages para servir esa raíz. No necesita npm, servidor, claves ni APIs.
+Publica la raíz de la rama del repositorio en GitHub Pages y conserva la estructura de archivos, incluida la carpeta `retos/`. Para previsualizar todo en local, ejecuta `python -m http.server 8000` desde esa raíz y abre `http://localhost:8000/`. El sitio publicado no necesita npm, servidor de aplicación, claves ni APIs.
 
 ## Estructura
 
@@ -17,3 +17,11 @@ Abre `index.html` desde la carpeta que contiene los seis archivos del sitio. En 
 - `test.cjs` y `test-reto.cjs`: pruebas de la campaña y del reto, ejecutables con `node test.cjs` y `node test-reto.cjs`.
 
 Para ampliar la historia, añade escenas y eventos al caso: el motor no depende de la historia ni de los nombres de las empresas. El flujo y la terminología se inspiran en [Formularios](https://knowledge.hubspot.com/es/forms/create-and-edit-forms), [Pipelines](https://knowledge.hubspot.com/es/object-settings/set-up-and-customize-pipelines) y [Actividades](https://knowledge.hubspot.com/es/records/manually-log-activities-on-records). Las restricciones pedagógicas, las reacciones y el calendario son del simulador.
+
+## Biblioteca y retos independientes
+
+`/retos/` reúne cuatro ejercicios. Las fichas son páginas estáticas con una URL propia, un ejercicio legible sin JavaScript y su solución bajo un desplegable. La portada mantiene el inicio de la campaña; Durango sigue usando `?reto=durango`.
+
+`jugar.html` abre los otros tres retos: `?reto=renovacion`, `?reto=cartera` y `?reto=distribuidor`. Cada reto tiene su propio archivo de escenario y usa `motor.js` a través de `motor-retos.js`. Las fichas indican canal, destinatario y coste en agenda; al mover se actualizan registros y señales del CRM. El resultado incluye un plan imprimible. No se guarda ningún dato de partida ni se envían datos a un servicio. Las URLs de juego independientes no se indexan: remiten a las fichas de la biblioteca para leer y compartir el contenido.
+
+Ejecuta `node test.cjs`, `node test-reto.cjs` y `node test-retos-nuevos.cjs` antes de publicar. Las tres rutas nuevas no modifican el guion ni el motor base de la campaña.

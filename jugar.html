@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,follow">
+  <title>Reto de ventas B2B | Mesa de cuentas</title>
+  <meta name="description" content="Practica con fichas una situación de ventas B2B: gestiona el tiempo, decide y revisa cómo queda el CRM.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/jugar.css?v=1">
+  <script defer src="/motor.js"></script>
+  <script defer src="/motor-retos.js?v=1"></script>
+  <script defer src="/caso-renovacion.js?v=1"></script>
+  <script defer src="/caso-cartera.js?v=1"></script>
+  <script defer src="/caso-distribuidor.js?v=1"></script>
+  <script defer src="/jugar.js?v=1"></script>
+</head>
+<body>
+  <a class="skip" href="#area">Ir al área de juego</a>
+  <header class="masthead">
+    <div class="wrap head-row">
+      <a class="brand" href="/"><img src="/favicon.svg" alt="" width="34" height="34"><span>Mesa de cuentas <small>Práctica de ventas B2B y CRM</small></span></a>
+      <a href="/retos/">Biblioteca de retos</a>
+    </div>
+  </header>
+  <main class="wrap" id="area">
+    <section class="intro no-print">
+      <p class="eyebrow">Reto independiente · modo fichas</p>
+      <h1 id="titulo">Practica una decisión comercial</h1>
+      <p id="descripcion">Elige un reto en la <a href="/retos/">biblioteca</a>.</p>
+      <p><a id="leer-ficha" href="/retos/">Leer la ficha del reto</a></p>
+      <noscript><p>Activa JavaScript para jugar. Puedes leer los ejercicios en la biblioteca sin activarlo.</p></noscript>
+    </section>
+    <div id="reto" hidden>
+      <div class="grid no-print">
+        <section class="desk panel" aria-labelledby="turno">
+          <div class="turn-head">
+            <p class="eyebrow">Mesa de interlocución</p>
+            <p class="counter" id="agenda"></p>
+          </div>
+          <h2 tabindex="-1" id="turno"></h2>
+          <p id="encargo"></p>
+          <div class="feedback" id="respuesta" hidden>
+            <h3 id="voz"></h3>
+            <p id="mensaje"></p>
+          </div>
+          <div class="choices" id="fichas" aria-label="Fichas disponibles"></div>
+        </section>
+        <aside class="panel crm" aria-labelledby="crm-titulo">
+          <p class="eyebrow">CRM · Estado de la partida</p>
+          <h2 id="crm-titulo">Registros y señales</h2>
+          <dl id="indicadores" class="signals"></dl>
+          <div id="registros"></div>
+        </aside>
+      </div>
+      <section id="cierre" class="panel report" aria-labelledby="resultado" hidden>
+        <p class="eyebrow" id="nombre-plan">Plan de cuenta</p>
+        <h2 tabindex="-1" id="resultado"></h2>
+        <p id="conclusion"></p>
+        <dl id="puntuacion" class="signals" aria-label="Indicadores al cierre"></dl>
+        <div class="plan" id="plan"></div>
+        <div class="cierre-controles no-print">
+          <button type="button" class="primary" id="imprimir">Imprimir plan de cuenta</button>
+          <button type="button" class="secondary" id="repetir">Repetir reto</button>
+          <a href="/retos/">Ver otros retos</a>
+        </div>
+      </section>
+      <section class="panel timeline no-print" aria-labelledby="historial-titulo">
+        <p class="eyebrow">Actividad del CRM</p>
+        <h2 id="historial-titulo">Historial de decisiones</h2>
+        <p id="historial-vacio">Las respuestas y compromisos se anotan aquí al jugar.</p>
+        <ol id="historial"></ol>
+      </section>
+    </div>
+    <p class="privacy no-print">Simulación independiente. Datos ficticios, sin registro y sin guardar el progreso. Al cerrar o recargar se pierde la partida.</p>
+  </main>
+</body>
+</html>
