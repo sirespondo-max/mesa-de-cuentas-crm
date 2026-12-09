@@ -9,7 +9,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/jugar.css?v=1">
   <script defer src="/motor.js"></script>
-  <script defer src="/motor-retos.js?v=1"></script>
+  <script defer src="/motor-retos.js?v=2"></script>
   <script defer src="/caso-renovacion.js?v=1"></script>
   <script defer src="/caso-cartera.js?v=1"></script>
   <script defer src="/caso-distribuidor.js?v=1"></script>
@@ -17,7 +17,8 @@
   <script defer src="/caso-competidor.js?v=1"></script>
   <script defer src="/caso-condiciones.js?v=1"></script>
   <script defer src="/caso-artatza.js?v=1"></script>
-  <script defer src="/jugar.js?v=3"></script>
+  <script defer src="/caso-arm.js?v=1"></script>
+  <script defer src="/jugar.js?v=4"></script>
 </head>
 <body>
   <a class="skip" href="#area">Ir al área de juego</a>
@@ -44,6 +45,11 @@
           </div>
           <h2 tabindex="-1" id="turno"></h2>
           <p id="encargo"></p>
+          <section class="feedback" id="actividad-arm" aria-labelledby="ultimo-arm" hidden>
+            <p class="eyebrow">Acción del agente</p>
+            <h3 id="ultimo-arm"></h3>
+            <p id="detalle-arm"></p>
+          </section>
           <div class="feedback" id="respuesta" hidden>
             <h3 id="voz"></h3>
             <p id="mensaje"></p>
@@ -62,6 +68,13 @@
         <h2 tabindex="-1" id="resultado"></h2>
         <p id="conclusion"></p>
         <dl id="puntuacion" class="signals" aria-label="Indicadores al cierre"></dl>
+        <section class="feedback" id="mentoria-reto" aria-labelledby="titulo-mentoria" hidden>
+          <p class="eyebrow">Mentoría</p>
+          <h3 id="titulo-mentoria"></h3>
+          <p id="leccion-mentoria"></p>
+          <p id="repaso-mentoria"></p>
+          <p><a id="fuente-mentoria"></a></p>
+        </section>
         <div class="plan" id="plan"></div>
         <div class="cierre-controles no-print">
           <button type="button" class="primary" id="imprimir">Imprimir plan de cuenta</button>

@@ -8,12 +8,20 @@
   const value=(entry,ctx)=>typeof entry==='function'?entry(ctx):entry;
   const clamp=n=>Math.min(10,Math.max(0,n));
   function context(state){
-    return {used:[...M.get(state,'retoUsadas')],metrics:{...state.marks},remaining:M.get(state,'retoAgenda')};
+    return {used:[...M.get(state,'retoUsadas')],metrics:{...state.marks},remaining:M.get(state,'retoAgenda'),read:(bucket,id)=>({...M.find(state,bucket,id)})};
   }
   function putRecord(state,bucket,record){
     const {id,bucket:unused,...fields}=record;
     if(!Object.hasOwn(labels,bucket)||!id) throw new Error('Registro CRM inválido');
     return M.put(state,bucket,id,fields);
+  }
+  function runAutomatic(state,entry){
+    if(!entry) return;
+    const event=value(entry,context(state));
+    if(!event) return;
+    const records=event.records??[];
+    for(const record of records) putRecord(state,record.bucket,record);
+    M.log(state,'ARM',event.title,event.message,records.map(record=>record.id));
   }
   function scenarioFor(def){
     const nodes=Object.fromEntries(Object.entries(def.nodes).map(([key,node])=>[key,{actions(state){
@@ -36,13 +44,17 @@
           const feedback=value(opt.feedback,after)??'';
           M.log(s,opt.channel||'CRM',opt.label,feedback,changes.map(rec=>rec.id));
           M.mentor(s,opt.target||'Respuesta',feedback,opt.channel||'CRM');
+          runAutomatic(s,opt.automatic);
           const result=value(opt.finish,after);
           if(result){
             M.end(s,result.title,result.text,'completado');
             return;
           }
           const next=value(opt.next,after)||(after.remaining===0?node.nextWhenEmpty:null);
-          if(next) s.step=next;
+          if(next){
+            s.step=next;
+            runAutomatic(s,def.nodes[next].onEnter);
+          }
         }
       }));
     }}]));
@@ -56,6 +68,7 @@
     for(const [bucket,records] of Object.entries(def.records||{})){
       for(const record of records) putRecord(state,bucket,record);
     }
+    runAutomatic(state,def.nodes[def.start].onEnter);
     return state;
   }
   return {labels,context,scenarioFor,start};

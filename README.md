@@ -20,8 +20,10 @@ Para ampliar la historia, añade escenas y eventos al caso: el motor no depende 
 
 ## Biblioteca y retos independientes
 
-`/retos/` reúne ocho ejercicios. El [índice de tácticas](/tacticas.html) explica en qué situación usar cada táctica y enlaza al reto correspondiente. Las fichas son páginas estáticas con una URL propia, un ejercicio legible sin JavaScript y su solución bajo un desplegable. La portada mantiene el inicio de la campaña; Durango sigue usando `?reto=durango`.
+`/retos/` reúne nueve ejercicios. El [índice de tácticas](/tacticas.html) explica en qué situación usar cada táctica y enlaza al reto correspondiente. Las fichas son páginas estáticas con una URL propia, un ejercicio legible sin JavaScript y su solución bajo un desplegable. La portada mantiene el inicio de la campaña; Durango sigue usando `?reto=durango`.
 
-`jugar.html` abre los otros siete retos: `?reto=renovacion`, `?reto=cartera`, `?reto=distribuidor`, `?reto=subida`, `?reto=competidor`, `?reto=condiciones` y `?reto=artatza`. Cada reto tiene su propio archivo de escenario y usa `motor.js` a través de `motor-retos.js`. Las fichas indican canal, destinatario y coste en agenda; al mover se actualizan registros y señales del CRM. El resultado incluye un plan imprimible. No se guarda ningún dato de partida ni se envían datos a un servicio. Las URLs de juego independientes no se indexan: remiten a las fichas de la biblioteca para leer y compartir el contenido.
+`jugar.html` abre los otros ocho retos: `?reto=renovacion`, `?reto=cartera`, `?reto=distribuidor`, `?reto=subida`, `?reto=competidor`, `?reto=condiciones`, `?reto=artatza` y `?reto=arm`. Cada reto tiene su propio archivo de escenario y usa `motor.js` a través de `motor-retos.js`. Las fichas indican canal, destinatario y coste en agenda; al mover se actualizan registros y señales del CRM. El resultado incluye un plan imprimible. No se guarda ningún dato de partida ni se envían datos a un servicio. Las URLs de juego independientes no se indexan: remiten a las fichas de la biblioteca para leer y compartir el contenido.
+
+El reto ARM simula, con reglas locales, la detección de una reposición, el registro de tareas por un agente y la aprobación humana del contacto. No conecta con un CRM, ERP o modelo de IA real.
 
 Ejecuta `node test.cjs`, `node test-reto.cjs` y `node test-retos-nuevos.cjs` antes de publicar. Los retos independientes no modifican el guion ni el motor base de la campaña.

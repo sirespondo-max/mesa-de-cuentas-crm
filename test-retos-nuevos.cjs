@@ -1,8 +1,14 @@
 const assert=require('node:assert/strict');
 const M=require('./motor.js');
 const R=require('./motor-retos.js');
-const cases=['renovacion','cartera','distribuidor','subida','competidor','condiciones','artatza'].map(file=>require('./caso-'+file+'.js'));
+const cases=['renovacion','cartera','distribuidor','subida','competidor','condiciones','artatza','arm'].map(file=>require('./caso-'+file+'.js'));
 const reference={
+  arm:[
+    [['confirmar-entrega','comprobar-consumo','aprobar-reposicion'], /consulta de reposición autorizada/i],
+    [['comprobar-consumo','mirar-calendario','aprobar-aviso'], /posventa primero/i],
+    [['confirmar-entrega','mirar-calendario','cambiar-consulta'], /contacto ajustado/i],
+    [['comprobar-consumo','mirar-calendario','posponer'], /contacto pospuesto/i]
+  ],
   artatza:[
     [['preguntar-por-impacto','revisar-partes','reunion-con-aval','dos-opciones'], /dos opciones en revisión/i],
     [['preguntar-por-plazo','revisar-partes','solo-aitor','dos-opciones'], /borrador sin revisión/i],
@@ -27,6 +33,18 @@ for(const def of cases){
   const scenario=R.scenarioFor(def);
   const initial=R.start(def,scenario);
   const before=JSON.stringify(initial);
+  if(def.id==='arm'){
+    assert.equal(initial.log.length,1);
+    assert.equal(initial.log[0].kind,'ARM');
+    assert.match(initial.log[0].message,/35 días.*21.*50 bobinas/);
+    assert.match(initial.records.tasks.posventa.title,/confirmar/i);
+    assert(!initial.records.notes.correo);
+    const shortage=R.start(def,scenario);
+    M.put(shortage,'notes','stock',{reserved:70});
+    const shortDecision=['confirmar-entrega','comprobar-consumo'].reduce((st,id)=>M.play(st,scenario,id),shortage);
+    assert(!M.options(shortDecision,scenario).some(o=>o.id==='aprobar-reposicion'));
+    assert.match(shortDecision.log.at(-1).title,/stock insuficiente/i);
+  }
   if(def.id==='artatza') assert.equal(Object.keys(initial.records.deals).length,0);
   assert(initial.records.companies&&Object.keys(initial.records.companies).length);
   let completions=0;
@@ -38,6 +56,17 @@ for(const def of cases){
     assert.equal(new Set(c.used).size,c.used.length);
     assert(c.used.length<=def.agenda+1);
     const options=M.options(state,scenario);
+    if(def.id==='arm'&&state.step==='decision'&&!state.end){
+      const ids=options.map(o=>o.id);
+      const verified=state.records.tickets.parcial.received;
+      const forecast=state.records.notes.consumo?.forecast;
+      assert.equal(ids.includes('aprobar-reposicion'),verified&&forecast===30);
+      assert.equal(ids.includes('aprobar-aviso'),!verified);
+      assert.equal(ids.includes('cambiar-consulta'),verified);
+      assert(ids.includes('posponer'));
+      assert(!state.records.notes.correo,'El agente envió un contacto sin revisión');
+      assert.equal(state.log.at(-1).kind,'ARM');
+    }
     if(state.end){
       completions++;
       assert.equal(c.remaining,0);
@@ -55,6 +84,16 @@ for(const def of cases){
           assert.match(state.records.tasks.siguiente.title,/Jueves/);
           assert.match(state.records.deals.artatza.detail,/no hay presupuesto aprobado/);
         }
+      }
+      if(def.id==='arm'){
+        const approved=c.used.some(id=>['aprobar-aviso','aprobar-reposicion','cambiar-consulta'].includes(id));
+        assert.equal(Boolean(state.records.notes.correo),approved);
+        assert.equal(state.log.filter(row=>row.kind==='ARM').length,approved?3:2);
+        assert.equal(Object.keys(state.records.orders).length,1,'Solo se conserva el pedido histórico');
+        assert.equal(Object.keys(state.records.deals).length,0);
+        if(c.used.includes('aprobar-reposicion')) assert.match(state.records.notes.correo.detail,/30 bobinas/);
+        if(c.used.includes('aprobar-aviso')) assert.equal(state.records.tickets.parcial.received,false);
+        if(approved) assert.match(state.log.at(-2).title,/tras aprobación humana/);
       }
       outcomes.add(state.end.title);
       return;

@@ -1,7 +1,7 @@
 (function(){
   'use strict';
   const M=window.Mesa, R=window.MesaModoReto;
-  const pages={renovacion:'/retos/renueva-artea/',cartera:'/retos/semana-de-cartera/',distribuidor:'/retos/distribuidor/',subida:'/retos/subida-de-tarifa/',competidor:'/retos/oferta-del-competidor/',condiciones:'/retos/condiciones-de-ultima-hora/',artatza:'/retos/primera-reunion-artatza/'};
+  const pages={renovacion:'/retos/renueva-artea/',cartera:'/retos/semana-de-cartera/',distribuidor:'/retos/distribuidor/',subida:'/retos/subida-de-tarifa/',competidor:'/retos/oferta-del-competidor/',condiciones:'/retos/condiciones-de-ultima-hora/',artatza:'/retos/primera-reunion-artatza/',arm:'/retos/arm-reposicion-artea/'};
   const key=new URLSearchParams(location.search).get('reto');
   if(!M||!R||!Object.hasOwn(pages,key)||!window.MesaRetos||!Object.hasOwn(window.MesaRetos,key)) return;
   const def=window.MesaRetos[key], scenario=R.scenarioFor(def);
@@ -67,6 +67,15 @@
     text('resultado',state.end.title);
     text('conclusion',state.end.body);
     signals(el('puntuacion'));
+    if(def.mentoring){
+      const lesson=def.mentoring;
+      text('titulo-mentoria',lesson.heading);
+      text('leccion-mentoria',lesson.lesson);
+      text('repaso-mentoria',lesson.review(R.context(state)));
+      el('fuente-mentoria').href=lesson.source.url;
+      text('fuente-mentoria',lesson.source.label);
+      el('mentoria-reto').hidden=false;
+    }
     const sections=['tasks','contacts','deals','tickets','notes'].flatMap(bucket=>{
       const rows=Object.values(state.records[bucket]);
       if(!rows.length) return [];
@@ -83,6 +92,12 @@
     text('agenda',model.remaining+' de '+def.agenda+' huecos');
     text('turno',end?'Reto terminado':current.title);
     text('encargo',end?'Revisa el resultado y los compromisos que quedan en tu CRM.':current.text);
+    const event=state.log.findLast(row=>row.kind==='ARM');
+    el('actividad-arm').hidden=!event;
+    if(event){
+      text('ultimo-arm',event.title);
+      text('detalle-arm',event.message);
+    }
     const feedback=state.feedback;
     el('respuesta').hidden=!feedback||!feedback.body;
     if(feedback){
@@ -107,6 +122,7 @@
     log();
     el('cierre').hidden=!end;
     if(end) report();
+    else el('mentoria-reto').hidden=true;
     if(focus) el(end?'resultado':'turno').focus();
   }
   el('imprimir').addEventListener('click',()=>window.print());
