@@ -20,8 +20,8 @@ Para ampliar la historia, añade escenas y eventos al caso: el motor no depende 
 
 ## Biblioteca y retos independientes
 
-`/retos/` reúne cuatro ejercicios. Las fichas son páginas estáticas con una URL propia, un ejercicio legible sin JavaScript y su solución bajo un desplegable. La portada mantiene el inicio de la campaña; Durango sigue usando `?reto=durango`.
+`/retos/` reúne siete ejercicios. El [índice de tácticas](/tacticas.html) explica en qué situación usar cada táctica y enlaza al reto correspondiente. Las fichas son páginas estáticas con una URL propia, un ejercicio legible sin JavaScript y su solución bajo un desplegable. La portada mantiene el inicio de la campaña; Durango sigue usando `?reto=durango`.
 
-`jugar.html` abre los otros tres retos: `?reto=renovacion`, `?reto=cartera` y `?reto=distribuidor`. Cada reto tiene su propio archivo de escenario y usa `motor.js` a través de `motor-retos.js`. Las fichas indican canal, destinatario y coste en agenda; al mover se actualizan registros y señales del CRM. El resultado incluye un plan imprimible. No se guarda ningún dato de partida ni se envían datos a un servicio. Las URLs de juego independientes no se indexan: remiten a las fichas de la biblioteca para leer y compartir el contenido.
+`jugar.html` abre los otros seis retos: `?reto=renovacion`, `?reto=cartera`, `?reto=distribuidor`, `?reto=subida`, `?reto=competidor` y `?reto=condiciones`. Cada reto tiene su propio archivo de escenario y usa `motor.js` a través de `motor-retos.js`. Las fichas indican canal, destinatario y coste en agenda; al mover se actualizan registros y señales del CRM. El resultado incluye un plan imprimible. No se guarda ningún dato de partida ni se envían datos a un servicio. Las URLs de juego independientes no se indexan: remiten a las fichas de la biblioteca para leer y compartir el contenido.
 
-Ejecuta `node test.cjs`, `node test-reto.cjs` y `node test-retos-nuevos.cjs` antes de publicar. Las tres rutas nuevas no modifican el guion ni el motor base de la campaña.
+Ejecuta `node test.cjs`, `node test-reto.cjs` y `node test-retos-nuevos.cjs` antes de publicar. Los retos independientes no modifican el guion ni el motor base de la campaña.

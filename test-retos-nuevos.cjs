@@ -1,10 +1,22 @@
 const assert=require('node:assert/strict');
 const M=require('./motor.js');
 const R=require('./motor-retos.js');
-const cases=['renovacion','cartera','distribuidor'].map(file=>require('./caso-'+file+'.js'));
+const cases=['renovacion','cartera','distribuidor','subida','competidor','condiciones'].map(file=>require('./caso-'+file+'.js'));
 const reference={
-  renovacion:['relevo-marta','validar-pale','aclarar-compras','renovar-con-prueba'],
-  distribuidor:['reconcile','team','ride','commit-training']
+  renovacion:[[['relevo-marta','validar-pale','aclarar-compras','renovar-con-prueba'], /ganada sin rebaja/i]],
+  distribuidor:[[['reconcile','team','ride','commit-training'], /prueba de rotación/i]],
+  subida:[
+    [['verificar-costes','aclarar-presupuesto','validar-programacion','condicionar-a-pedidos'], /tarifa y pedidos programados acordados/i],
+    [['verificar-costes','aclarar-presupuesto','validar-programacion','escalonar-subida'], /subida escalonada acordada/i]
+  ],
+  competidor:[
+    [['comparar-alcance','validar-contingencia','aclarar-criterio','defender-alcance'], /comparación acordada, sin igualar a ciegas/i],
+    [['comparar-alcance','validar-contingencia','aclarar-criterio','igualar-sin-verificar'], /rebaja ofrecida sin un cierre/i]
+  ],
+  condiciones:[
+    [['aclarar-condiciones','validar-stock','calcular-coste','paquete-con-precio'], /nuevo paquete aceptado verbalmente/i],
+    [['aclarar-condiciones','validar-stock','calcular-coste','entregas-planificadas'], /servicio reajustado sin ampliar el plazo/i]
+  ]
 };
 for(const def of cases){
   const scenario=R.scenarioFor(def);
@@ -44,9 +56,14 @@ for(const def of cases){
   assert(outcomes.size>=3);
   assert.equal(JSON.stringify(initial),before,'La partida original fue mutada');
   assert.equal(M.play(initial,scenario,'fuera-de-escena'),null);
-  if(reference[def.id]){
-    const final=reference[def.id].reduce((state,id)=>M.play(state,scenario,id),initial);
-    assert.match(final.end.title,def.id==='renovacion'?/ganada sin rebaja/i:/prueba de rotación/i);
+  for(const [decisionIds,expected] of reference[def.id]??[]){
+    const final=decisionIds.reduce((state,id)=>{
+      const next=M.play(state,scenario,id);
+      assert(next,def.id+': decisión de referencia no disponible: '+id);
+      return next;
+    },initial);
+    assert(final.end,def.id+': ruta de referencia no termina');
+    assert.match(final.end.title,expected);
   }
   console.log(def.id+': '+completions+' rutas completas; '+outcomes.size+' finales distintos');
 }
